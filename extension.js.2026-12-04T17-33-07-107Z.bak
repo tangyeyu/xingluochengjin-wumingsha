@@ -1,0 +1,1240 @@
+// 星落成烬扩展 —— 无名杀（琉璃版 5.5）自定义武将包
+// 含：烬·姜维、烬·魏延
+
+(function () {
+	'use strict';
+
+	// ============ 诊断开关（默认关闭；排障时可置 true）============
+	var BZ_DIAG = false;
+	var BZ_LOG = (typeof process !== 'undefined' && process.env && process.env.NONAME_DIAG_LOG) || 'xlcj-diag.log';
+	var BUILD = 'xlcj-v1.1.0';
+
+	function bzMsg(s) {
+		try {
+			var p = _status && _status.event && _status.event.player;
+			if (p && p.say) p.say(s);
+			if (window.console && console.log) console.log('[XLCJ] ' + s);
+		} catch (e) { }
+	}
+	function bzDiag(s) {
+		if (!BZ_DIAG) return;
+		bzMsg(s);
+		try {
+			var nodeRequire = (typeof require !== 'undefined') ? require : (window.nodeRequire || null);
+			if (nodeRequire) {
+				nodeRequire('fs').appendFileSync(BZ_LOG, new Date().toISOString() + ' ' + s + '\n');
+			}
+		} catch (e) { }
+	}
+
+	game.import('extension', function (lib, game, ui, get, ai, _status) {
+		if (game && !game.bzDiag) game.bzDiag = bzDiag;
+		if (game && !game.bzDiag2) game.bzDiag2 = bzDiag;
+		if (lib && !lib.bzDiag2) lib.bzDiag2 = bzDiag;
+
+		// 供 content（new Function 沙箱）统一结算「烬」获取与里程碑解锁，避免重复逻辑
+		game.xlcjApplyJin = function (player, num, mode) {
+			if (!player || !player.isIn() || !num || num <= 0) return;
+			var who = mode || 'jw';
+			if (!player.hasSkill('xlcj_jin')) player.addSkill('xlcj_jin');
+			player.addMark('xlcj_jin', num, false);
+			player.storage.xlcj_jin_total = (player.storage.xlcj_jin_total || 0) + num;
+			if (!player.storage.xlcj_jin_milestones) player.storage.xlcj_jin_milestones = {};
+			var m = player.storage.xlcj_jin_milestones;
+			var total = player.storage.xlcj_jin_total;
+			game.log(player, '获得了', get.cnNumber(num), '个', '#g【烬】', '（当前', player.countMark('xlcj_jin'), '个，本局累计', total, '个）');
+			if (total >= 2 && !m[2]) {
+				m[2] = true;
+				game.log(player, '触发【烬攫】（累计 2 个「烬」）：摸三张牌');
+				player.draw(3);
+			}
+			if (total >= 4 && !m[4]) {
+				m[4] = true;
+				if (who == 'wy') {
+					player.addSkill('xlcj_wy_mile4_mod');
+					player.addSkill('xlcj_wy_mile4_heal');
+					game.log(player, '触发【烬攫】（累计 4 个「烬」）：出牌阶段使用【杀】次数上限 +1 且无距离限制，前 X 张造伤【杀】吸血');
+				} else {
+					player.addSkill('xlcj_jw_mile4_mod');
+					game.log(player, '触发【烬攫】（累计 4 个「烬」）：出牌阶段使用【杀】的次数上限 +1，且每回合首次使用【杀】无距离限制');
+				}
+			}
+			if (total >= 7 && !m[7]) {
+				m[7] = true;
+				player.insertPhase(null, true);
+				game.log(player, '触发【烬攫】（累计 7 个「烬」）：当前回合结束后立即执行一个额外回合');
+			}
+			if (total >= 9 && !m[9]) {
+				m[9] = true;
+				if (who == 'wy') {
+					game.log(player, '触发【烬攫】（累计 9 个「烬」）：增加 1 点体力上限并回复 1 点体力，且重置【焚栈】');
+					player.gainMaxHp(1);
+					player.recover(1);
+					if ((player.awakenedSkills && player.awakenedSkills.contains('xlcj_wy_fenzhan')) || player.storage.xlcj_wy_fenzhan) {
+						player.restoreSkill('xlcj_wy_fenzhan');
+						game.log(player, '重置了限定技', '#g【焚栈】');
+					}
+				} else {
+					if (!player.hasSkill('xlcj_jw_jiufa')) {
+						player.addSkillLog('xlcj_jw_jiufa');
+					}
+				}
+			}
+		};
+
+		// 动态拼接【烬攫】里程碑进度文案
+		game.xlcjFormatJinjueDesc = function (base, player, items) {
+			if (!player) {
+				var plain = [];
+				for (var i = 0; i < items.length; i++) {
+					plain.push(items[i][0] + ' 个：' + items[i][1]);
+				}
+				return base + plain.join('；') + '。';
+			}
+			var cur = player.countMark('xlcj_jin');
+			var total = player.storage.xlcj_jin_total || 0;
+			var m = player.storage.xlcj_jin_milestones || {};
+			var tags = [];
+			for (var j = 0; j < items.length; j++) {
+				var k = items[j][0];
+				var desc = items[j][2] || items[j][1];
+				tags.push(m[k] ? '<span style="color:#ffd27d">[' + k + '烬✓ ' + desc + ']</span>' : '[' + k + '烬 ' + desc + ']');
+			}
+			return base + '<br>' + tags.join(' ') + '<br><span style="color:#ff9966">当前持有「烬」：' + cur + '｜本局累计获得：' + total + '</span>';
+		};
+
+		// 枚举当前可合法使用的基本牌 / 普通锦囊牌（遵循距离与次数限制）
+		game.xlcjGetUsableCards = function (player, type) {
+			var list = [];
+			for (var i = 0; i < lib.inpile.length; i++) {
+				var name = lib.inpile[i];
+				if (get.type(name) != type) continue;
+				if (player.hasUseTarget({ name: name, isCard: true }, true, true)) {
+					list.push([type == 'basic' ? '基本' : '锦囊', '', name]);
+				}
+				if (type == 'basic' && name == 'sha' && lib.inpile_nature) {
+					for (var j = 0; j < lib.inpile_nature.length; j++) {
+						var nat = lib.inpile_nature[j];
+						if (player.hasUseTarget({ name: 'sha', nature: nat, isCard: true }, true, true)) {
+							list.push(['基本', '', 'sha', nat]);
+						}
+					}
+				}
+			}
+			return list;
+		};
+
+		// 记录本出牌阶段【燃灰】已用次数
+		game.xlcjConsumeRanhuiUse = function (player, phaseUse) {
+			if (!player.storage.xlcj_jw_ranhui_stat || player.storage.xlcj_jw_ranhui_stat.phase !== phaseUse) {
+				player.storage.xlcj_jw_ranhui_stat = { phase: phaseUse, count: 0 };
+			}
+			player.storage.xlcj_jw_ranhui_stat.count += 1;
+		};
+
+		// 判断【烈斩】指定属性【杀】在当前使用/打出事件中是否合法
+		game.xlcjCanUseLiezhanSha = function (player, evt, nature) {
+			if (!player || !evt || !evt.filterCard) return false;
+			var cardObj = { name: 'sha', isCard: true, storage: { xlcj_wy_liezhan: true } };
+			if (nature) cardObj.nature = nature;
+			if (!evt.filterCard(cardObj, player, evt)) return false;
+			if (evt.name == 'chooseToUse') {
+				var tf = evt.filterTarget || lib.filter.filterTarget;
+				return game.hasPlayer(function (current) {
+					return tf(cardObj, player, current);
+				});
+			}
+			return true;
+		};
+
+		// 枚举【烈斩】当前可合法使用或打出的各属性【杀】列表
+		game.xlcjGetLiezhanCards = function (player, evt) {
+			var list = [];
+			var seen = { '': true };
+			var candidates = [''];
+			if (lib.inpile_nature && lib.inpile_nature.length) {
+				for (var i = 0; i < lib.inpile_nature.length; i++) {
+					var nat = lib.inpile_nature[i];
+					if (nat && !seen[nat]) {
+						seen[nat] = true;
+						candidates.push(nat);
+					}
+				}
+			}
+			for (var j = 0; j < candidates.length; j++) {
+				var nature = candidates[j];
+				if (game.xlcjCanUseLiezhanSha(player, evt, nature)) {
+					list.push(nature ? ['基本', '', 'sha', nature] : ['基本', '', 'sha']);
+				}
+			}
+			return list;
+		};
+
+		if (!window.__xlcjErrorHooked) {
+			window.__xlcjErrorHooked = true;
+			window.addEventListener('error', function (e) {
+				bzDiag('WINDOW-ERROR: ' + (e && e.message) + ' @ ' + (e && e.filename) + ':' + (e && e.lineno));
+			});
+		}
+
+		return {
+			name: '星落成烬',
+			editable: false,
+			package: {
+				author: 'tangyeyu',
+				intro: '自制扩展包「星落成烬」。收录武将：烬·姜维、烬·魏延。',
+			},
+
+			precontent: function () {
+				game.import('character', function () {
+					return {
+						name: 'xingluochengjin',
+
+						character: {
+							// 烬·姜维：初始仅携带 烬攫 / 绝途 / 燃灰；【九伐】由累计 9 个「烬」解锁后动态授予
+							xlcj_jiangwei: [
+								'male',
+								'shu',
+								4,
+								['xlcj_jw_jinjue', 'xlcj_jw_juetu', 'xlcj_jw_ranhui'],
+								['ext:星落成烬/xlcj_jiangwei.jpg', 'die:die/shen_jiangwei'],
+							],
+							// 烬·魏延：4 血 4 上限，初始携带 烬攫 / 焚栈 / 镇远 / 残焰 / 烈斩
+							xlcj_weiyan: [
+								'male',
+								'shu',
+								4,
+								['xlcj_wy_jinjue', 'xlcj_wy_fenzhan', 'xlcj_wy_zhenyuan', 'xlcj_wy_canyan', 'xlcj_wy_liezhan'],
+								['ext:星落成烬/xlcj_weiyan.jpg', 'die:die/pot_weiyan'],
+							],
+						},
+
+						characterIntro: {
+							xlcj_jiangwei: '烬·姜维（蜀 · 4 血）。<br>烬攫：锁定技，每当你受到 1 点伤害、失去 1 点体力或体力上限每次发生变化时，你获得 1 个「烬」标记。本局累计获得「烬」首次达到 2/4/7/9 个时依次触发：2 个摸三张牌；4 个出牌阶段使用【杀】次数上限 +1 且每回合首张【杀】无距离限制；7 个当前回合结束后立即执行一个额外回合；9 个获得技能【九伐】。<br>绝途：当你使用【杀】时，可选择任意项：1. 本轮手牌上限 -1，此【杀】额外指定一个目标；2. 失去 1 点体力，结算中每造成 1 点伤害摸一张牌，结算结束后若造成过伤害可弃两张牌回复 1 点体力。每轮限一次，濒死时可弃置所有手牌将体力调整至 1 点。<br>燃灰：出牌阶段限 X 次（X 为已损失体力值且至少为 1），可执行：1. 移去 2 个「烬」，视为使用任意一张基本牌；2. 移去 1 个「烬」，将手牌或装备区一张牌当作任意普通锦囊牌使用；3. 每轮限一次，将体力上限调整至 1 并获得 4 个「烬」。<br>（衍生技）九伐：限定技，任意角色回合开始前，可连续视为对其使用至多 1+X 张无距离与次数限制的【火杀】（每张后若有手牌须弃一张）。',
+							xlcj_weiyan: '烬·魏延（蜀 · 4 血）。<br>烬攫：锁定技，每当你受到 1 点伤害、失去 1 点体力或体力上限每次发生变化时，你获得 1 个「烬」标记。本局累计获得「烬」首次达到 2/4/7/9 个时依次触发：2 个摸三张牌；4 个出牌阶段使用【杀】次数上限 +1 且无距离限制，且每回合前 X 张造伤【杀】回复等量体力（X 为当前已损失体力值 - 1）；7 个当前回合结束后立即执行一个额外回合；9 个增加 1 点体力上限并回复 1 点体力且重置【焚栈】。<br>焚栈：限定技，回合开始时可失去 1 至当前体力值点体力（X），本回合出【杀】次数上限 +X、前 X 张【杀】伤害 +1 且不可被响应、首张造伤【杀】回复等量体力，且前 X 次造伤后可弃置受伤角色至多等量牌或摸等量牌。<br>镇远：每名角色每回合限一次，成为其他角色使用牌的目标时可移去 1 个「烬」令此牌无效，结算结束后若仍在弃牌堆则获得之。<br>残焰：濒死时若体力上限大于 2，可失去 2 点上限回复至 1 体力并获 1 个「残」；回合开始或结束时可失去 1 点体力换加 1 点上限并移去「残」。<br>烈斩：每回合限两次，当你需要使用或打出【杀】时，可失去 1 点体力，视为无距离限制使用或打出一张任意属性的【杀】。',
+						},
+
+						translate: {
+							xingluochengjin_character_config: '星落成烬',
+							xlcj_jiangwei: '烬·姜维',
+							xlcj_weiyan: '烬·魏延',
+
+							xlcj_jw_jinjue: '烬攫',
+							xlcj_jw_jinjue_info: '锁定技，每当你受到 1 点伤害、失去 1 点体力或体力上限每次发生变化时，你获得 1 个「烬」标记。当你本局游戏累计获得的「烬」标记数首次达到以下数值时，依次执行对应效果：2 个：摸三张牌；4 个：出牌阶段使用【杀】的次数上限 +1，且你每回合使用的第一张【杀】无距离限制；7 个：当前回合结束后，你立即执行一个额外的回合；9 个：你获得限定技【九伐】（任意角色的回合开始前，可视为对其连续使用至多 1+X 次无距离次数限制的【火杀】，每次后若有手牌弃置一张，X 为当前「烬」数）。',
+
+							xlcj_jw_mile4_mod: '烬攫·破阵',
+							xlcj_jw_mile4_mod_info: '你于出牌阶段使用【杀】的次数上限 +1，且每回合使用的第一张【杀】无距离限制。',
+
+							xlcj_jw_jiufa: '九伐',
+							xlcj_jw_jiufa_info: '限定技，任意一名角色的回合开始前，你可以视为对其使用一张无距离限制且不计入次数限制的【火杀】，若你有手牌则你弃置一张手牌，然后你重复此流程 X 次（共计至多 1+X 次，X 为你发动此技能时拥有的「烬」标记数量；若该角色已阵亡则终止）。',
+
+							xlcj_jw_juetu: '绝途',
+							xlcj_jw_juetu_info: '当你使用【杀】时，你可以选择任意项执行：1. 令你本轮手牌上限 -1，此【杀】额外指定一个合法目标；2. 失去 1 点体力，此【杀】结算中每造成 1 点伤害你摸一张牌，且此【杀】结算结束后若造成过伤害，你可以弃置两张牌并回复 1 点体力。<br>每轮限一次，当你处于濒死状态时，你可以弃置所有手牌（无手牌亦可发动），将体力调整至 1 点。',
+
+							xlcj_jw_juetu_maxhand: '绝途·减限',
+							xlcj_jw_juetu_maxhand_info: '本轮你的手牌上限减少相应点数。',
+							xlcj_jw_juetu_draw: '绝途',
+							xlcj_jw_juetu_draw_info: '绝途第 2 项造成的伤害摸牌结算。',
+							xlcj_jw_juetu_recover: '绝途',
+							xlcj_jw_juetu_recover_info: '绝途第 2 项造成伤害后可弃置两张牌回复 1 点体力。',
+							xlcj_jw_juetu_dying: '绝途',
+							xlcj_jw_juetu_dying_info: '每轮限一次，濒死时可弃置所有手牌并将体力调整至 1 点。',
+
+							xlcj_jw_ranhui: '燃灰',
+							xlcj_jw_ranhui_info: '出牌阶段限 X 次（X 为你当前已损失的体力值，且至少为 1），你可以选择一项执行：1. 移去两个「烬」标记，视为使用任意一张基本牌；2. 移去一个「烬」标记，将你手牌或装备区内的一张牌当作任意一张普通锦囊牌使用；3. 每轮限一次，将你的体力上限调整至 1，然后你获得四个「烬」标记。',
+
+							xlcj_wy_jinjue: '烬攫',
+							xlcj_wy_jinjue_info: '锁定技，每当你受到 1 点伤害、失去 1 点体力或体力上限每次发生变化时，你获得 1 个「烬」标记。当你本局游戏累计获得的「烬」标记数首次达到以下数值时，依次执行对应效果：2 个：摸三张牌；4 个：出牌阶段使用【杀】的次数上限 +1 且使用【杀】无距离限制，当你使用【杀】造成伤害时，若此【杀】是你本回合前 X 张造成伤害的【杀】（X 为你当前已损失的体力值 - 1），你回复等量的体力；7 个：当前回合结束后，你立即执行一个额外的回合；9 个：增加 1 点体力上限并回复 1 点体力，且重置你的限定技【焚栈】。',
+
+							xlcj_wy_mile4_mod: '烬攫·无距',
+							xlcj_wy_mile4_mod_info: '你于出牌阶段使用【杀】的次数上限 +1 且使用【杀】无距离限制。',
+							xlcj_wy_mile4_heal: '烬攫·嗜血',
+							xlcj_wy_mile4_heal_info: '当你使用【杀】造成伤害时，若为本回合前 X 张造成伤害的【杀】（X 为已损失体力值 - 1），你回复等量体力。',
+
+							xlcj_wy_fenzhan: '焚栈',
+							xlcj_wy_fenzhan_info: '限定技，回合开始时，你可以失去 1 至你当前体力值点体力（记作 X）：1. 本回合你出牌阶段使用【杀】的次数上限 +X，且你本回合使用的前 X 张【杀】造成的伤害 +1 且不可被响应；2. 本回合你首次使用【杀】造成伤害时，你回复等量的体力（可与【烬攫】效果叠加）；3. 本回合你前 X 次造成伤害后，你可以选择一项：弃置受伤角色至多等量的牌（不足则全弃），或摸等量的牌。',
+							xlcj_wy_fenzhan_mod: '焚栈·极锋',
+							xlcj_wy_fenzhan_mod_info: '本回合出牌阶段使用【杀】次数上限 +X。',
+							xlcj_wy_fenzhan_buff: '焚栈',
+							xlcj_wy_fenzhan_buff_info: '本回合前 X 张【杀】伤害 +1 且不可被响应、首张造伤【杀】吸血、前 X 次造伤后可弃目标牌或摸等量牌。',
+
+							xlcj_wy_zhenyuan: '镇远',
+							xlcj_wy_zhenyuan_info: '每名角色每回合限一次，当你成为其他角色使用牌的目标时，若你有「烬」标记，你可以移去 1 个「烬」标记，令此牌无效（整张牌无效），然后此牌结算结束后若仍在弃牌堆，你获得之。',
+							xlcj_wy_zhenyuan_collect: '镇远',
+							xlcj_wy_zhenyuan_collect_info: '被【镇远】无效的牌结算结束后若仍在弃牌堆，你获得之。',
+
+							xlcj_wy_canyan: '残焰',
+							xlcj_wy_canyan_info: '当你处于濒死状态时，若你的体力上限大于 2，你可以失去 2 点体力上限，将体力回复至 1 点，然后你获得 1 个「残」标记。<br>回合开始时或回合结束时，若你拥有「残」标记，你可以失去 1 点体力，然后增加 1 点体力上限并移去此「残」标记。',
+							xlcj_wy_canyan_redeem: '残焰',
+							xlcj_wy_canyan_redeem_info: '回合开始或结束时可失去 1 点体力并移去 1 个「残」，增加 1 点体力上限。',
+
+							xlcj_wy_liezhan: '烈斩',
+							xlcj_wy_liezhan_info: '每回合限两次，当你需要使用或打出【杀】时，你可以失去 1 点体力，视为无距离限制使用或打出一张任意属性的【杀】。',
+							xlcj_wy_liezhan_backup: '烈斩',
+							xlcj_wy_liezhan_backup_info: '失去 1 点体力，视为无距离限制使用或打出所选属性的【杀】。',
+
+							xlcj_jin: '烬',
+							xlcj_jin_bg: '烬',
+							xlcj_jin_info: '【星落成烬】系列核心标记，记录当前持有的「烬」数量与本局累计获得的「烬」数量。',
+
+							xlcj_can: '残',
+							xlcj_can_bg: '残',
+							xlcj_can_info: '【残焰】标记：回合开始或结束时可失去 1 点体力，增加 1 点体力上限并移去此标记。',
+						},
+
+						dynamicTranslate: {
+							xlcj_jw_jinjue: function (player) {
+								var base = '锁定技，每当你受到 1 点伤害、失去 1 点体力或体力上限每次发生变化时，你获得 1 个「烬」标记。当你本局游戏累计获得的「烬」标记数首次达到以下数值时，依次执行对应效果：';
+								return game.xlcjFormatJinjueDesc(base, player, [
+									[2, '摸三张牌', '摸三张牌'],
+									[4, '出牌阶段使用【杀】的次数上限 +1，且每回合首次使用【杀】无距离限制', '杀上限+1/首杀无距'],
+									[7, '当前回合结束后立即执行一个额外回合', '额外回合'],
+									[9, '获得技能【九伐】', '获得【九伐】'],
+								]);
+							},
+							xlcj_wy_jinjue: function (player) {
+								var base = '锁定技，每当你受到 1 点伤害、失去 1 点体力或体力上限每次发生变化时，你获得 1 个「烬」标记。当你本局游戏累计获得的「烬」标记数首次达到以下数值时，依次执行对应效果：';
+								return game.xlcjFormatJinjueDesc(base, player, [
+									[2, '摸三张牌', '摸三张牌'],
+									[4, '出牌阶段使用【杀】次数上限 +1 且无距离限制，前 X 张造伤【杀】回等量体力', '杀+1无距/残血吸血'],
+									[7, '当前回合结束后立即执行一个额外回合', '额外回合'],
+									[9, '增加 1 点体力上限并回复 1 点体力，且重置【焚栈】', '上限+1回1/重置焚栈'],
+								]);
+							},
+						},
+
+						skill: {
+							// ── 标记壳：当前持有「烬」与累计「烬」 ──
+							xlcj_jin: {
+								intro: {
+									name: '烬',
+									markcount: function (storage, player) {
+										return player ? player.countMark('xlcj_jin') : 0;
+									},
+									content: function (storage, player) {
+										var cur = player ? player.countMark('xlcj_jin') : 0;
+										var total = (player && player.storage.xlcj_jin_total) || 0;
+										return '当前拥有「烬」：' + cur + ' 个<br>本局累计获得：' + total + ' 个';
+									},
+								},
+							},
+
+							// ── 烬攫：锁定技，受伤害/失体力/上限变动获「烬」并触发 2/4/7/9 里程碑 ──
+							xlcj_jw_jinjue: {
+								audio: 'tianren',
+								locked: true,
+								forced: true,
+								direct: true,
+								trigger: { player: ['damageEnd', 'loseHpEnd', 'loseMaxHpEnd', 'gainMaxHpEnd'] },
+								filter: function (event, player) {
+									return player.isIn() && (event.num || 0) > 0;
+								},
+								content: function () {
+									'step 0'
+									var tn = trigger.name;
+									var gainNum = (tn == 'loseMaxHp' || tn == 'gainMaxHp') ? 1 : (trigger.num || 0);
+									game.trySkillAudio('xlcj_jw_jinjue', player, true);
+									game.xlcjApplyJin(player, gainNum);
+								},
+							},
+
+							// ── 烬攫 4「烬」解锁 mod（绝不进武将 [3] 数组）──
+							xlcj_jw_mile4_mod: {
+								sub: true,
+								charlotte: true,
+								mod: {
+									cardUsable: function (card, player, num) {
+										if (typeof num != 'number') return num;
+										if ((card.viewAs || card.name) == 'sha') return num + 1;
+										return num;
+									},
+									targetInRange: function (card, player) {
+										if ((card.viewAs || card.name) == 'sha' && player.getHistory('useCard', function (evt) {
+											return evt.card && (evt.card.viewAs || evt.card.name) == 'sha';
+										}).length == 0) {
+											return true;
+										}
+									},
+								},
+							},
+
+							// ── 九伐：累计 9「烬」动态解锁，不进武将初始 [3] ──
+							xlcj_jw_jiufa: {
+								audio: 'jiufa',
+								limited: true,
+								skillAnimation: true,
+								animationColor: 'fire',
+								mark: true,
+								intro: { content: 'limited' },
+								trigger: { global: 'phaseBefore' },
+								logTarget: 'player',
+								prompt: function (event, player) {
+									return '九伐：是否视为对 ' + get.translation(event.player) + ' 连续使用至多 ' + (1 + player.countMark('xlcj_jin')) + ' 张【火杀】？';
+								},
+								filter: function (event, player) {
+									if (player.storage.xlcj_jw_jiufa) return false;
+									if (!event.player || !event.player.isIn()) return false;
+									return player.canUse({ name: 'sha', nature: 'fire', isCard: true }, event.player, false);
+								},
+								check: function (event, player) {
+									return get.attitude(player, event.player) < 0 && (player.countMark('xlcj_jin') >= 2 || event.player.hp <= 2);
+								},
+								content: function () {
+									'step 0'
+									player.awakenSkill('xlcj_jw_jiufa');
+									player.storage.xlcj_jw_jiufa = true;
+									event.target = trigger.player;
+									event.maxCount = 1 + player.countMark('xlcj_jin');
+									event.count = 0;
+									'step 1'
+									if (event.count >= event.maxCount || !player.isIn() || !event.target || !event.target.isIn() || !player.canUse({ name: 'sha', nature: 'fire', isCard: true }, event.target, false)) {
+										event.finish();
+										return;
+									}
+									event.count++;
+									player.useCard({ name: 'sha', nature: 'fire', isCard: true }, event.target, 'xlcj_jw_jiufa', false);
+									'step 2'
+									if (player.isIn() && player.countCards('h') > 0) {
+										player.chooseToDiscard('h', true, '九伐：弃置一张手牌');
+									}
+									'step 3'
+									event.goto(1);
+								},
+								ai: {
+									threaten: 2.2,
+								},
+							},
+
+							// ── 绝途：用【杀】选任意项 + 濒死每轮限一次续命 ──
+							xlcj_jw_juetu: {
+								audio: 'kunfen',
+								forced: false,
+								direct: true,
+								trigger: { player: 'useCard2' },
+								group: ['xlcj_jw_juetu_draw', 'xlcj_jw_juetu_recover', 'xlcj_jw_juetu_dying'],
+								filter: function (event) {
+									return event.card && (event.card.viewAs || event.card.name) == 'sha';
+								},
+								content: function () {
+									'step 0'
+									var card = trigger.card;
+									var targets = trigger.targets || [];
+									var hasExtra = game.hasPlayer(function (current) {
+										return !targets.contains(current) && lib.filter.targetEnabled2(card, player, current) && lib.filter.targetInRange(card, player, current);
+									});
+									var choices = [];
+									if (hasExtra) choices.push('本轮手牌上限-1，此杀目标+1');
+									choices.push('失去1点体力，伤摸牌且可弃2回1');
+									if (hasExtra) choices.push('两项全选');
+									choices.push('cancel2');
+									player.chooseControl(choices).set('prompt', '绝途：是否选择任意项执行？').set('ai', function () {
+										var p = _status.event.player;
+										var ctrls = _status.event.controls;
+										var trig = _status.event.getTrigger();
+										var canMore = game.hasPlayer(function (cur) {
+											return !trig.targets.contains(cur) && lib.filter.targetEnabled2(trig.card, p, cur) && lib.filter.targetInRange(trig.card, p, cur) && get.effect(cur, trig.card, p, p) > 0;
+										});
+										if (canMore && p.hp > 2 && ctrls.contains('两项全选')) return '两项全选';
+										if (canMore && ctrls.contains('本轮手牌上限-1，此杀目标+1')) return '本轮手牌上限-1，此杀目标+1';
+										if (p.hp > 2 || (p.hp > 1 && p.countCards('he') >= 2)) return '失去1点体力，伤摸牌且可弃2回1';
+										return 'cancel2';
+									});
+									'step 1'
+									if (!result || !result.control || result.control == 'cancel2') {
+										event.finish();
+										return;
+									}
+									event.doOpt1 = (result.control == '本轮手牌上限-1，此杀目标+1' || result.control == '两项全选');
+									event.doOpt2 = (result.control == '失去1点体力，伤摸牌且可弃2回1' || result.control == '两项全选');
+									if (event.doOpt1) {
+										player.chooseTarget('绝途：为' + get.translation(trigger.card) + '额外指定一个合法目标', function (card, player, target) {
+											var trig = _status.event.getTrigger();
+											return !trig.targets.contains(target) && lib.filter.targetEnabled2(trig.card, player, target) && lib.filter.targetInRange(trig.card, player, target);
+										}).set('ai', function (target) {
+											var trig = _status.event.getTrigger();
+											return get.effect(target, trig.card, _status.event.player, _status.event.player);
+										});
+									}
+									'step 2'
+									if (event.doOpt1) {
+										if (result && result.bool && result.targets && result.targets.length) {
+											game.trySkillAudio('xlcj_jw_juetu', player, true);
+											if (!player.storage.xlcj_jw_juetu_mh || player.storage.xlcj_jw_juetu_mh.round !== game.roundNumber) {
+												player.storage.xlcj_jw_juetu_mh = { round: game.roundNumber, num: 0 };
+											}
+											player.storage.xlcj_jw_juetu_mh.num += 1;
+											if (!player.hasSkill('xlcj_jw_juetu_maxhand')) player.addSkill('xlcj_jw_juetu_maxhand');
+											trigger.targets.push(result.targets[0]);
+											player.line(result.targets[0], 'green');
+											game.log(player, '发动【绝途】，本轮手牌上限 -1，为', trigger.card, '额外指定了目标', result.targets[0]);
+										} else if (!event.doOpt2) {
+											event.finish();
+											return;
+										}
+									}
+									'step 3'
+									if (event.doOpt2) {
+										game.trySkillAudio('xlcj_jw_juetu', player, true);
+										trigger.xlcj_jw_juetu_eff2 = true;
+										trigger.xlcj_jw_juetu_dmg = 0;
+										player.loseHp(1);
+									}
+								},
+							},
+
+							// 绝途1 mod 子技能（动态挂载，不进 [3]）
+							xlcj_jw_juetu_maxhand: {
+								sub: true,
+								charlotte: true,
+								mod: {
+									maxHandcard: function (player, num) {
+										var mh = player.storage.xlcj_jw_juetu_mh;
+										if (mh && mh.round === game.roundNumber && mh.num > 0) {
+											return Math.max(0, num - mh.num);
+										}
+										return num;
+									},
+								},
+							},
+
+							// 绝途2：每造成 1 点伤害摸 1 张牌
+							xlcj_jw_juetu_draw: {
+								sub: true,
+								forced: true,
+								popup: false,
+								trigger: { source: 'damageSource' },
+								filter: function (event, player) {
+									var uc = event.getParent('useCard');
+									return Boolean(uc && uc.xlcj_jw_juetu_eff2 && uc.player == player && event.card == uc.card && (event.num || 0) > 0);
+								},
+								content: function () {
+									'step 0'
+									var uc = trigger.getParent('useCard');
+									if (uc) uc.xlcj_jw_juetu_dmg = (uc.xlcj_jw_juetu_dmg || 0) + (trigger.num || 0);
+									player.draw(trigger.num || 0);
+								},
+							},
+
+							// 绝途2：结算结束后若造成过伤害，可弃两张牌回复 1 点体力
+							xlcj_jw_juetu_recover: {
+								sub: true,
+								forced: false,
+								direct: true,
+								trigger: { player: 'useCardAfter' },
+								filter: function (event, player) {
+									return Boolean(event.xlcj_jw_juetu_eff2 && (event.xlcj_jw_juetu_dmg || 0) > 0 && player.countCards('he') >= 2 && player.isDamaged());
+								},
+								content: function () {
+									'step 0'
+									player.chooseToDiscard('he', 2, '绝途：是否弃置两张牌并回复 1 点体力？').set('ai', function (card) {
+										var p = _status.event.player;
+										if (p.hp <= 2 || p.countCards('he') >= 4) return 6 - get.value(card);
+										return -1;
+									});
+									'step 1'
+									if (result && result.bool) {
+										player.logSkill('xlcj_jw_juetu');
+										player.recover(1);
+									}
+								},
+							},
+
+							// 绝途濒死：每轮限一次，弃所有手牌（无手牌亦可）将体力调至 1
+							xlcj_jw_juetu_dying: {
+								sub: true,
+								audio: 'kunfen',
+								roundUsable: 1,
+								forced: false,
+								trigger: { player: 'dying' },
+								filter: function (event, player) {
+									return player.hp <= 0;
+								},
+								check: function () {
+									return true;
+								},
+								content: function () {
+									'step 0'
+									var hs = player.getCards('h');
+									if (hs.length > 0) {
+										player.discard(hs);
+									}
+									'step 1'
+									if (player.hp < 1) {
+										player.recover(1 - player.hp);
+									}
+								},
+								ai: {
+									save: true,
+									result: {
+										player: 5,
+									},
+								},
+							},
+
+							// ── 燃灰：出牌阶段限 X 次（X=已损体力且至少为1），三选一 ──
+							xlcj_jw_ranhui: {
+								audio: 'pingxiang',
+								enable: 'phaseUse',
+								filter: function (event, player) {
+									var phaseUse = event.getParent('phaseUse');
+									if (!phaseUse) return false;
+									var st = player.storage.xlcj_jw_ranhui_stat;
+									var used = (st && st.phase === phaseUse) ? st.count : 0;
+									var limit = Math.max(1, player.getDamagedHp());
+									if (used >= limit) return false;
+									if (player.storage.xlcj_jw_ranhui3_round !== game.roundNumber) return true;
+									var marks = player.countMark('xlcj_jin');
+									if (marks >= 2 && game.xlcjGetUsableCards(player, 'basic').length > 0) return true;
+									if (marks >= 1 && player.countCards('he') > 0 && game.xlcjGetUsableCards(player, 'trick').length > 0) return true;
+									return false;
+								},
+								content: function () {
+									'step 0'
+									var phaseUse = event.getParent('phaseUse');
+									var st = player.storage.xlcj_jw_ranhui_stat;
+									var used = (st && st.phase === phaseUse) ? st.count : 0;
+									var limit = Math.max(1, player.getDamagedHp());
+									var marks = player.countMark('xlcj_jin');
+									var can1 = (marks >= 2 && game.xlcjGetUsableCards(player, 'basic').length > 0);
+									var can2 = (marks >= 1 && player.countCards('he') > 0 && game.xlcjGetUsableCards(player, 'trick').length > 0);
+									var can3 = (player.storage.xlcj_jw_ranhui3_round !== game.roundNumber);
+									var opts = [];
+									if (can1) opts.push('消耗2「烬」：视为使用任意基本牌');
+									if (can2) opts.push('消耗1「烬」：区域牌当普通锦囊使用');
+									if (can3) opts.push('体力上限调至1：获得4个「烬」');
+									opts.push('cancel2');
+									player.chooseControl(opts).set('prompt', '燃灰：选择一项执行（本阶段剩余 ' + Math.max(0, limit - used) + ' 次）').set('ai', function () {
+										var p = _status.event.player;
+										var ctrls = _status.event.controls;
+										if (ctrls.contains('消耗2「烬」：视为使用任意基本牌') && p.isDamaged() && p.hasValueTarget({ name: 'tao', isCard: true }, true, true)) {
+											return '消耗2「烬」：视为使用任意基本牌';
+										}
+										if (ctrls.contains('消耗1「烬」：区域牌当普通锦囊使用') && p.hasValueTarget({ name: 'wuzhong', isCard: true }, true, true)) {
+											return '消耗1「烬」：区域牌当普通锦囊使用';
+										}
+										if (ctrls.contains('体力上限调至1：获得4个「烬」') && (p.hp <= 2 || p.countMark('xlcj_jin') >= 4 || p.maxHp == 1)) {
+											return '体力上限调至1：获得4个「烬」';
+										}
+										if (ctrls.contains('消耗1「烬」：区域牌当普通锦囊使用')) return '消耗1「烬」：区域牌当普通锦囊使用';
+										if (ctrls.contains('消耗2「烬」：视为使用任意基本牌')) return '消耗2「烬」：视为使用任意基本牌';
+										return 'cancel2';
+									});
+									'step 1'
+									if (!result || !result.control || result.control == 'cancel2') {
+										event.finish();
+										return;
+									}
+									if (result.control == '体力上限调至1：获得4个「烬」') {
+										game.xlcjConsumeRanhuiUse(player, event.getParent('phaseUse'));
+										player.storage.xlcj_jw_ranhui3_round = game.roundNumber;
+										event.ranhuiMode = 3;
+										if (player.maxHp > 1) {
+											player.loseMaxHp(player.maxHp - 1);
+										}
+									} else if (result.control == '消耗2「烬」：视为使用任意基本牌') {
+										var blist = game.xlcjGetUsableCards(player, 'basic');
+										if (!blist.length) {
+											event.finish();
+											return;
+										}
+										event.ranhuiMode = 1;
+										player.chooseButton(['燃灰：选择要视为使用的基本牌（消耗2「烬」）', [blist, 'vcard']], false).set('ai', function (button) {
+											return _status.event.player.getUseValue({ name: button.link[2], nature: button.link[3], isCard: true }, true, true);
+										});
+									} else {
+										var tlist = game.xlcjGetUsableCards(player, 'trick');
+										if (!tlist.length) {
+											event.finish();
+											return;
+										}
+										event.ranhuiMode = 2;
+										player.chooseButton(['燃灰：选择要转化的普通锦囊牌（消耗1「烬」）', [tlist, 'vcard']], false).set('ai', function (button) {
+											return _status.event.player.getUseValue({ name: button.link[2], nature: button.link[3], isCard: true }, true, true);
+										});
+									}
+									'step 2'
+									if (event.ranhuiMode == 3) {
+										game.xlcjApplyJin(player, 4);
+										event.finish();
+										return;
+									}
+									if (!result || !result.bool || !result.links || !result.links.length) {
+										event.finish();
+										return;
+									}
+									event.chosenCard = { name: result.links[0][2], nature: result.links[0][3] };
+									if (event.ranhuiMode == 1) {
+										game.xlcjConsumeRanhuiUse(player, event.getParent('phaseUse'));
+										event.chosenCard.isCard = true;
+										player.removeMark('xlcj_jin', 2, false);
+										game.log(player, '发动【燃灰】，移去 2 个「烬」，视为使用', event.chosenCard);
+										player.chooseUseTarget(true, event.chosenCard);
+									} else if (event.ranhuiMode == 2) {
+										player.chooseCard('he', '燃灰：选择手牌或装备区的一张牌当作' + get.translation(event.chosenCard) + '使用').set('ai', function (card) {
+											return 6 - get.value(card);
+										});
+									}
+									'step 3'
+									if (event.ranhuiMode != 2) {
+										event.finish();
+										return;
+									}
+									if (!result || !result.bool || !result.cards || !result.cards.length) {
+										event.finish();
+										return;
+									}
+									game.xlcjConsumeRanhuiUse(player, event.getParent('phaseUse'));
+									player.removeMark('xlcj_jin', 1, false);
+									game.log(player, '发动【燃灰】，移去 1 个「烬」，将', result.cards, '当作', event.chosenCard, '使用');
+									player.chooseUseTarget(true, event.chosenCard, result.cards);
+								},
+								ai: {
+									order: 6,
+									result: {
+										player: function (player) {
+											var marks = player.countMark('xlcj_jin');
+											if (marks >= 2 && player.isDamaged() && player.hasValueTarget({ name: 'tao', isCard: true }, true, true)) return 2;
+											if (marks >= 1 && player.countCards('he') > 0 && player.hasValueTarget({ name: 'wuzhong', isCard: true }, true, true)) return 1.5;
+											if (player.storage.xlcj_jw_ranhui3_round !== game.roundNumber && (player.hp <= 2 || marks >= 4 || player.maxHp == 1)) return 1.2;
+											if (marks >= 2 && player.hasValueTarget({ name: 'sha', isCard: true }, true, true)) return 1;
+											if (marks >= 1 && player.countCards('he') > 0) return 0.5;
+											return 0;
+										},
+									},
+								},
+							},
+							// ── 残焰标记壳 ──
+							xlcj_can: {
+								intro: {
+									name: '残',
+									content: '拥有 # 个「残」标记；回合开始或结束时可失去 1 点体力并移去 1 个「残」，增加 1 点体力上限。',
+								},
+							},
+
+							// ── 魏延·烬攫：锁定技，受伤害/失体力/上限变动获「烬」并触发 2/4/7/9 里程碑 ──
+							xlcj_wy_jinjue: {
+								audio: 'potyinzhan',
+								locked: true,
+								forced: true,
+								direct: true,
+								trigger: { player: ['damageEnd', 'loseHpEnd', 'loseMaxHpEnd', 'gainMaxHpEnd'] },
+								filter: function (event, player) {
+									return player.isIn() && (event.num || 0) > 0;
+								},
+								content: function () {
+									'step 0'
+									var tn = trigger.name;
+									var gainNum = (tn == 'loseMaxHp' || tn == 'gainMaxHp') ? 1 : (trigger.num || 0);
+									game.trySkillAudio('xlcj_wy_jinjue', player, true);
+									game.xlcjApplyJin(player, gainNum, 'wy');
+								},
+							},
+
+							// 魏延 4「烬」mod：杀次数+1且无距离限制（动态挂载，不进 [3]）
+							xlcj_wy_mile4_mod: {
+								sub: true,
+								charlotte: true,
+								mod: {
+									cardUsable: function (card, player, num) {
+										if (typeof num != 'number') return num;
+										if ((card.viewAs || card.name) == 'sha') return num + 1;
+										return num;
+									},
+									targetInRange: function (card) {
+										if ((card.viewAs || card.name) == 'sha') return true;
+									},
+								},
+							},
+
+							// 魏延 4「烬」吸血：每回合前 X 张造伤【杀】回等量体力（X=已损体力-1，动态挂载）
+							xlcj_wy_mile4_heal: {
+								sub: true,
+								charlotte: true,
+								forced: true,
+								popup: false,
+								trigger: { source: 'damageSource' },
+								filter: function (event, player) {
+									if (!player.isIn() || !event.card || (event.card.viewAs || event.card.name) != 'sha' || (event.num || 0) <= 0) return false;
+									var uc = event.getParent('useCard');
+									if (!uc || uc.player != player) return false;
+									if (uc.xlcj_wy_m4_healed) return true;
+									var ph = _status.event.getParent('phase') || 'global';
+									var st = player.storage.xlcj_wy_m4_sha;
+									var count = (st && st.phase === ph) ? st.cards.length : 0;
+									var x = player.getDamagedHp() - 1;
+									return count < x;
+								},
+								content: function () {
+									'step 0'
+									var uc = trigger.getParent('useCard');
+									var ph = _status.event.getParent('phase') || 'global';
+									if (!player.storage.xlcj_wy_m4_sha || player.storage.xlcj_wy_m4_sha.phase !== ph) {
+										player.storage.xlcj_wy_m4_sha = { phase: ph, cards: [] };
+									}
+									var st = player.storage.xlcj_wy_m4_sha;
+									if (uc && !uc.xlcj_wy_m4_healed) {
+										var x = player.getDamagedHp() - 1;
+										if (st.cards.length >= x) {
+											event.finish();
+											return;
+										}
+										uc.xlcj_wy_m4_healed = true;
+										st.cards.push(uc);
+									}
+									game.log(player, '触发【烬攫】（4「烬」），回复', trigger.num, '点体力');
+									player.recover(trigger.num);
+								},
+							},
+
+							// ── 魏延·焚栈：限定技，回合开始时失 1~hp 体力换取本回合狂暴增益 ──
+							xlcj_wy_fenzhan: {
+								audio: 'potzhuangshi',
+								limited: true,
+								skillAnimation: true,
+								animationColor: 'fire',
+								mark: true,
+								intro: { content: 'limited' },
+								trigger: { player: 'phaseBegin' },
+								filter: function (event, player) {
+									if (!player.isIn() || player.hp <= 0) return false;
+									if ((player.awakenedSkills && player.awakenedSkills.contains('xlcj_wy_fenzhan')) || player.storage.xlcj_wy_fenzhan) return false;
+									return true;
+								},
+								content: function () {
+									'step 0'
+									var choices = [];
+									for (var i = 1; i <= player.hp; i++) {
+										choices.push(String(i));
+									}
+									choices.push('cancel2');
+									player.chooseControl(choices).set('prompt', '焚栈（限定技）：选择失去体力点数 X（1 至 ' + player.hp + '）').set('ai', function () {
+										var p = _status.event.player;
+										var ctrls = _status.event.controls;
+										if (p.countCards('h', 'sha') < 1 && p.countMark('xlcj_jin') < 2) return 'cancel2';
+										if (p.hp >= 4 && p.maxHp > 2 && p.countCards('h', 'sha') >= 2) return String(p.hp);
+										if (p.hp >= 3) return String(Math.min(2, p.hp - 1));
+										if (p.hp >= 2) return '1';
+										return ctrls.contains('cancel2') ? 'cancel2' : ctrls[0];
+									});
+									'step 1'
+									if (!result || !result.control || result.control == 'cancel2') {
+										event.finish();
+										return;
+									}
+									var x = parseInt(result.control, 10);
+									if (!x || x <= 0) {
+										event.finish();
+										return;
+									}
+									player.awakenSkill('xlcj_wy_fenzhan');
+									player.storage.xlcj_wy_fenzhan = true;
+									var ph = trigger.name == 'phase' ? trigger : trigger.getParent('phase');
+									player.storage.xlcj_wy_fz_turn = {
+										phase: ph,
+										x: x,
+										shaUsed: 0,
+										firstHealUsed: false,
+										dmgDone: 0,
+									};
+									player.addTempSkill('xlcj_wy_fenzhan_mod', { player: 'phaseAfter' });
+									player.addTempSkill('xlcj_wy_fenzhan_buff', { player: 'phaseAfter' });
+									var avatarKey = (player.name2 == 'xlcj_weiyan') ? 'xlcj_weiyan' : ((player.name == 'xlcj_weiyan') ? 'xlcj_weiyan' : (player.name1 || player.name));
+									if (avatarKey && player.setAvatar) {
+										player.storage.xlcj_wy_avatar_key = avatarKey;
+										player.setAvatar(avatarKey, 'pot_weiyan_achieve');
+									}
+									game.log(player, '发动限定技', '#g【焚栈】', '，失去', get.cnNumber(x), '点体力');
+									player.loseHp(x);
+								},
+							},
+
+							// 焚栈临时 mod：本回合出杀次数 +X，回合结束还原立绘
+							xlcj_wy_fenzhan_mod: {
+								sub: true,
+								charlotte: true,
+								onremove: function (player) {
+									delete player.storage.xlcj_wy_fz_turn;
+									var ak = player.storage.xlcj_wy_avatar_key;
+									if (ak) {
+										delete player.storage.xlcj_wy_avatar_key;
+										if ((player.name == ak || player.name2 == ak) && player.setAvatar) {
+											player.setAvatar(ak, ak);
+										}
+									}
+								},
+								mod: {
+									cardUsable: function (card, player, num) {
+										if (typeof num != 'number') return num;
+										var fz = player.storage.xlcj_wy_fz_turn;
+										if (fz && fz.x > 0 && (card.viewAs || card.name) == 'sha') return num + fz.x;
+										return num;
+									},
+								},
+							},
+
+							// 焚栈回合内效果：前 X 杀+1伤 / 首杀吸血 / 前 X 次造伤摸或拆
+							xlcj_wy_fenzhan_buff: {
+								sub: true,
+								charlotte: true,
+								forced: true,
+								popup: false,
+								direct: true,
+								trigger: { player: 'useCard1', source: ['damageBegin1', 'damageSource'] },
+								filter: function (event, player, name) {
+									var fz = player.storage.xlcj_wy_fz_turn;
+									if (!fz || fz.x <= 0) return false;
+									if (name == 'useCard1') {
+										return Boolean(event.card && (event.card.viewAs || event.card.name) == 'sha' && fz.shaUsed < fz.x);
+									}
+									if (name == 'damageBegin1') {
+										var uc = event.getParent('useCard');
+										return Boolean(uc && uc.xlcj_wy_fz_plus1 && event.card == uc.card);
+									}
+									if (name == 'damageSource') {
+										if ((event.num || 0) <= 0) return false;
+										var isShaHeal = Boolean(!fz.firstHealUsed && event.card && (event.card.viewAs || event.card.name) == 'sha');
+										var isDmgChoice = (fz.dmgDone < fz.x);
+										return isShaHeal || isDmgChoice;
+									}
+									return false;
+								},
+								content: function () {
+									'step 0'
+									var fz = player.storage.xlcj_wy_fz_turn;
+									var tn = event.triggername || trigger.name;
+									if (tn == 'useCard1') {
+										fz.shaUsed += 1;
+										trigger.xlcj_wy_fz_plus1 = true;
+										trigger.directHit.addArray(game.players);
+										game.log(trigger.card, '不可被响应');
+										event.finish();
+										return;
+									}
+									if (tn == 'damageBegin1') {
+										trigger.num += 1;
+										event.finish();
+										return;
+									}
+									if (!fz || (trigger.num || 0) <= 0) {
+										event.finish();
+										return;
+									}
+									if (!fz.firstHealUsed && trigger.card && (trigger.card.viewAs || trigger.card.name) == 'sha') {
+										fz.firstHealUsed = true;
+										game.log(player, '【焚栈】首【杀】吸血，回复', trigger.num, '点体力');
+										player.recover(trigger.num);
+									}
+									if (fz.dmgDone >= fz.x) {
+										event.finish();
+										return;
+									}
+									fz.dmgDone += 1;
+									var t = trigger.player;
+									var num = trigger.num;
+									event.fzTarget = t;
+									event.fzNum = num;
+									var opts = ['摸 ' + num + ' 张牌'];
+									if (t && t.isIn() && t.countCards('he') > 0) {
+										opts.push('弃置目标至多 ' + num + ' 张牌');
+									}
+									opts.push('cancel2');
+									player.chooseControl(opts).set('prompt', '焚栈（第 ' + fz.dmgDone + '/' + fz.x + ' 次造伤）：选择一项执行').set('ai', function () {
+										var p = _status.event.player;
+										var ctrls = _status.event.controls;
+										if (p.countCards('h') <= 2) return ctrls[0];
+										for (var i = 0; i < ctrls.length; i++) {
+											if (ctrls[i].indexOf('弃置') === 0) return ctrls[i];
+										}
+										return ctrls[0];
+									});
+									'step 1'
+									if (!result || !result.control || result.control == 'cancel2') {
+										event.finish();
+										return;
+									}
+									if (result.control.indexOf('摸') === 0) {
+										player.draw(event.fzNum);
+									} else {
+										var t = event.fzTarget;
+										var cnt = (t && t.isIn()) ? Math.min(event.fzNum, t.countCards('he')) : 0;
+										if (cnt > 0) {
+											player.discardPlayerCard(t, 'he', cnt, true);
+										}
+									}
+								},
+							},
+
+							// ── 魏延·镇远：每名角色每回合限一次，移 1「烬」令指定自己的牌整体无效并在结算后获得之 ──
+							xlcj_wy_zhenyuan: {
+								audio: 'potkuanggu',
+								forced: false,
+								group: ['xlcj_wy_zhenyuan_collect'],
+								trigger: { target: 'useCardToTargeted' },
+								prompt2: function (event) {
+									return '移去 1 个「烬」标记，令 ' + get.translation(event.card) + ' 无效，结算结束后若仍在弃牌堆则获得之';
+								},
+								filter: function (event, player) {
+									if (!player.isIn() || player.countMark('xlcj_jin') < 1) return false;
+									if (!event.player || event.player == player) return false;
+									var uc = event.getParent();
+									if (!uc || uc.all_excluded) return false;
+									var ph = _status.event.getParent('phase') || 'global';
+									var st = player.storage.xlcj_wy_zy_log;
+									if (st && st.phase === ph && st.users.contains(event.player)) return false;
+									return true;
+								},
+								check: function (event, player) {
+									var uc = event.getParent();
+									if (!uc || !uc.targets || !uc.targets.length) return false;
+									var eff = 0;
+									for (var i = 0; i < uc.targets.length; i++) {
+										eff += get.effect(uc.targets[i], event.card, event.player, player);
+									}
+									return eff < 0;
+								},
+								content: function () {
+									'step 0'
+									var ph = _status.event.getParent('phase') || 'global';
+									if (!player.storage.xlcj_wy_zy_log || player.storage.xlcj_wy_zy_log.phase !== ph) {
+										player.storage.xlcj_wy_zy_log = { phase: ph, users: [] };
+									}
+									player.storage.xlcj_wy_zy_log.users.add(trigger.player);
+									player.removeMark('xlcj_jin', 1, false);
+									var uc = trigger.getParent();
+									if (uc) {
+										if (uc.targets) uc.targets.length = 0;
+										uc.all_excluded = true;
+										uc.xlcj_wy_zy_collect = uc.xlcj_wy_zy_collect || [];
+										uc.xlcj_wy_zy_collect.add(player);
+									}
+									game.log(player, '发动【镇远】，移去 1 个「烬」，令', trigger.card, '无效');
+								},
+							},
+
+							// 镇远·收：无效牌结算结束后若仍在弃牌堆，则获得之
+							xlcj_wy_zhenyuan_collect: {
+								sub: true,
+								charlotte: true,
+								forced: true,
+								popup: false,
+								direct: true,
+								trigger: { global: 'useCardAfter' },
+								filter: function (event, player) {
+									return Boolean(player.isIn() && event.xlcj_wy_zy_collect && event.xlcj_wy_zy_collect.contains(player) && event.cards && event.cards.length);
+								},
+								content: function () {
+									'step 0'
+									var gainCards = [];
+									for (var i = 0; i < trigger.cards.length; i++) {
+										var c = trigger.cards[i];
+										var pos = c ? get.position(c, true) : null;
+										if (pos == 'o' || pos == 'd') gainCards.push(c);
+									}
+									if (gainCards.length) {
+										player.gain(gainCards, 'gain2');
+										game.log(player, '【镇远】结算后获得了', gainCards);
+									}
+								},
+							},
+
+							// ── 魏延·残焰：上限 > 2 时濒死失 2 上限调至 1 血获「残」；回合首末失 1 血赎回 1 上限 ──
+							xlcj_wy_canyan: {
+								audio: 'potzhongao',
+								forced: false,
+								group: ['xlcj_wy_canyan_redeem'],
+								trigger: { player: 'dying' },
+								filter: function (event, player) {
+									return player.hp <= 0 && player.maxHp > 2;
+								},
+								check: function () {
+									return true;
+								},
+								content: function () {
+									'step 0'
+									player.loseMaxHp(2);
+									'step 1'
+									if (player.isIn() && player.hp < 1) {
+										player.recover(1 - player.hp);
+									}
+									'step 2'
+									if (player.isIn()) {
+										if (!player.hasSkill('xlcj_can')) player.addSkill('xlcj_can');
+										player.addMark('xlcj_can', 1);
+									}
+								},
+								ai: {
+									save: true,
+									result: {
+										player: 5,
+									},
+								},
+							},
+
+							// 残焰·赎回：回合开始或结束时可失去 1 点体力，增加 1 点上限并移去 1 个「残」
+							xlcj_wy_canyan_redeem: {
+								sub: true,
+								audio: 'potzhongao',
+								forced: false,
+								trigger: { player: ['phaseBegin', 'phaseEnd'] },
+								filter: function (event, player) {
+									return player.isIn() && player.hasMark('xlcj_can');
+								},
+								check: function (event, player) {
+									return player.hp > 1;
+								},
+								prompt2: '失去 1 点体力，增加 1 点体力上限并移去 1 个「残」标记',
+								content: function () {
+									'step 0'
+									player.loseHp(1);
+									'step 1'
+									if (player.isIn()) {
+										player.gainMaxHp(1);
+										player.removeMark('xlcj_can', 1);
+										if (player.countMark('xlcj_can') <= 0) {
+											player.unmarkSkill('xlcj_can');
+											player.removeSkill('xlcj_can');
+										}
+									}
+								},
+							},
+
+							// ── 魏延·烈斩：每回合限两次，失 1 体力视为无距离使用或打出任意属性【杀】 ──
+							xlcj_wy_liezhan: {
+								audio: 'potyinzhan',
+								enable: ['chooseToUse', 'chooseToRespond'],
+								usable: 2,
+								filter: function (event, player) {
+									if (!player.isIn() || player.hp <= 0) return false;
+									return game.xlcjGetLiezhanCards(player, event).length > 0;
+								},
+								chooseButton: {
+									dialog: function (event, player) {
+										var list = game.xlcjGetLiezhanCards(player, event);
+										return ui.create.dialog('烈斩：选择要视为使用或打出的【杀】', [list, 'vcard']);
+									},
+									check: function (button) {
+										var parent = _status.event.getParent();
+										var player = _status.event.player;
+										if (!parent || parent.type != 'phase') {
+											return button.link[3] == 'fire' ? 1.2 : (button.link[3] ? 1.1 : 1);
+										}
+										var card = { name: 'sha', isCard: true, storage: { xlcj_wy_liezhan: true } };
+										if (button.link[3]) card.nature = button.link[3];
+										var val = player.getUseValue(card);
+										if (val <= 0) return 0;
+										if (player.hp <= 2 && !player.storage.xlcj_wy_fz_turn) {
+											var finishOff = game.hasPlayer(function (cur) {
+												return get.attitude(player, cur) < 0 && cur.hp <= 1 && get.effect(cur, card, player, player) > 0;
+											});
+											if (!finishOff) return 0;
+										}
+										return val;
+									},
+									backup: function (links) {
+										var viewAsCard = {
+											name: links[0][2],
+											isCard: true,
+											storage: { xlcj_wy_liezhan: true },
+										};
+										if (links[0][3]) viewAsCard.nature = links[0][3];
+										return {
+											audio: 'potyinzhan',
+											filterCard: function () { return false; },
+											selectCard: -1,
+											popname: true,
+											viewAs: viewAsCard,
+											onuse: function (result, player) {
+												player.loseHp(1);
+											},
+											onrespond: function (event, player) {
+												player.loseHp(1);
+											},
+										};
+									},
+									prompt: function (links) {
+										var nat = links[0][3] ? get.translation(links[0][3]) : '';
+										return '失去 1 点体力，视为无距离限制使用或打出【' + nat + get.translation(links[0][2]) + '】';
+									},
+								},
+								mod: {
+									targetInRange: function (card) {
+										if (card && card.storage && card.storage.xlcj_wy_liezhan) return true;
+									},
+								},
+								ai: {
+									respondSha: true,
+									skillTagFilter: function (player) {
+										if (!player.isIn() || player.hp <= 0) return false;
+										if (get.skillCount('xlcj_wy_liezhan', player) >= 2) return false;
+									},
+									order: function (item, player) {
+										if (!player || player.hp <= 1) return 0;
+										return get.order({ name: 'sha' }) - 0.4;
+									},
+								},
+							},
+
+							// 烈斩转化备份壳（提供译名与日志动画挂载）
+							xlcj_wy_liezhan_backup: {
+								sub: true,
+								charlotte: true,
+							},
+						},
+					};
+				});
+
+				// ---- 幂等展平进 lib.*（扩展加载晚于核心注册循环，必须手动展平）----
+				var importedPack = lib.imported && lib.imported.character && lib.imported.character.xingluochengjin;
+				if (importedPack) {
+					if (!lib.characterPack.xingluochengjin) lib.characterPack.xingluochengjin = importedPack.character || {};
+					if (importedPack.skill) {
+						for (var k in importedPack.skill) {
+							if (lib.skill[k] === undefined) lib.skill[k] = importedPack.skill[k];
+						}
+					}
+					if (importedPack.translate) {
+						for (var tk in importedPack.translate) {
+							if (tk === 'xingluochengjin') {
+								if (lib.translate.xingluochengjin_character_config === undefined) lib.translate.xingluochengjin_character_config = importedPack.translate[tk];
+							} else if (lib.translate[tk] === undefined) {
+								lib.translate[tk] = importedPack.translate[tk];
+							}
+						}
+					}
+					if (importedPack.dynamicTranslate) {
+						if (!lib.dynamicTranslate) lib.dynamicTranslate = {};
+						for (var dk in importedPack.dynamicTranslate) {
+							if (lib.dynamicTranslate[dk] === undefined) lib.dynamicTranslate[dk] = importedPack.dynamicTranslate[dk];
+						}
+					}
+					if (importedPack.character) {
+						for (var ck in importedPack.character) {
+							if (lib.character[ck] === undefined) lib.character[ck] = importedPack.character[ck];
+							if (!lib.character[ck][4]) lib.character[ck][4] = [];
+							var skl = lib.character[ck][3] || [];
+							for (var si = 0; si < skl.length; si++) {
+								if (lib.skilllist && !lib.skilllist.contains(skl[si])) lib.skilllist.add(skl[si]);
+							}
+						}
+					}
+					if (importedPack.characterIntro) {
+						if (!lib.characterIntro) lib.characterIntro = {};
+						for (var ik in importedPack.characterIntro) {
+							if (lib.characterIntro[ik] === undefined) lib.characterIntro[ik] = importedPack.characterIntro[ik];
+						}
+					}
+				}
+
+				// ---- 注册三连（lib.config.characters 为 Array，禁止 .has()）----
+				if (!lib.config.all.characters.includes('xingluochengjin')) {
+					lib.config.all.characters.push('xingluochengjin');
+				}
+				if (!lib.config.characters.includes('xingluochengjin')) {
+					lib.config.characters.add('xingluochengjin');
+				}
+
+				bzDiag('XLCJ-PACK LOADED: ' + BUILD + ' @ ' + new Date().toISOString());
+			},
+		};
+	});
+})();
