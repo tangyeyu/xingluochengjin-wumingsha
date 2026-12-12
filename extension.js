@@ -8,7 +8,7 @@
 	var BZ_DIAG = false;
 	var XLCJ_VFX = true; // 特效与专属 UI 总开关（置 false 可一键关闭）
 	var BZ_LOG = (typeof process !== 'undefined' && process.env && process.env.NONAME_DIAG_LOG) || 'xlcj-diag.log';
-	var BUILD = 'xlcj-v1.9.2';
+	var BUILD = 'xlcj-v1.9.3';
 
 	function bzMsg(s) {
 		try {
@@ -5726,7 +5726,7 @@
 				if (lib.card && lib.card.xlcj_jian === undefined) {
 					lib.card.xlcj_jian = {
 						audio: false,
-						fullskin: true,
+						fullimage: true,
 						image: 'ext:星落成烬/xlcj_jian.png',
 						type: 'trick',
 						enable: true,
