@@ -1,5 +1,5 @@
 // 星落成烬扩展 —— 无名杀（琉璃版 5.5）自定义武将包
-// 含：烬·姜维、烬·魏延、烬·诸葛亮、烬·刘备 + 定制「星落成烬」专属特效引擎与仿曹髦烬火轨 UI
+// 含：烬·姜维、烬·魏延、烬·诸葛亮、烬·刘备、烬·曹髦、烬·曹植 + 定制「星落成烬」专属特效引擎与仿曹髦烬火轨 UI
 
 (function () {
 	'use strict';
@@ -8,7 +8,7 @@
 	var BZ_DIAG = false;
 	var XLCJ_VFX = true; // 特效与专属 UI 总开关（置 false 可一键关闭）
 	var BZ_LOG = (typeof process !== 'undefined' && process.env && process.env.NONAME_DIAG_LOG) || 'xlcj-diag.log';
-	var BUILD = 'xlcj-v1.6.1';
+	var BUILD = 'xlcj-v1.9.1';
 
 	function bzMsg(s) {
 		try {
@@ -86,6 +86,44 @@
 					'.xlcj-aura-box.mode-def{border:2px solid rgba(105,210,255,.9) !important;box-shadow:0 0 16px rgba(35,165,245,.9),inset 0 0 14px rgba(145,225,255,.45) !important;}',
 					'.xlcj-aura-box.mode-both{border:2px solid rgba(255,215,120,.95) !important;box-shadow:0 0 22px rgba(255,125,40,.92),0 0 36px rgba(56,189,248,.72),inset 0 0 18px rgba(255,215,115,.55) !important;}',
 					'.xlcj-aura-box.mode-rage{border:2px solid rgba(255,75,35,.96) !important;box-shadow:0 0 20px rgba(255,55,20,.95),inset 0 0 16px rgba(255,155,45,.55) !important;}',
+					'.xlcj-aura-box.mode-cz-base{border:2px solid rgba(118,196,232,.78) !important;box-shadow:0 0 14px rgba(42,132,188,.72),inset 0 0 14px rgba(186,230,253,.35) !important;}',
+					'.xlcj-aura-box.mode-cz-awake{border:2px solid rgba(236,196,120,.92) !important;box-shadow:0 0 18px rgba(34,126,184,.92),0 0 30px rgba(196,46,56,.68),inset 0 0 16px rgba(248,214,142,.48) !important;}',
+					/* 烬·曹植 专属进场 / 9烬觉醒 / 技能特效（靛青水墨 × 寒雪白 × 红梅朱砂） */
+					'.xlcj-cz-stage{position:absolute !important;left:0 !important;top:0 !important;width:100% !important;height:100% !important;pointer-events:none !important;z-index:99994 !important;overflow:hidden !important;transition:none !important;animation:xlcjCzStageFade var(--sdur,2750ms) ease forwards !important;}',
+					'@keyframes xlcjCzStageFade{0%{opacity:0;}10%{opacity:1;}82%{opacity:1;}100%{opacity:0;}}',
+					'.xlcj-cz-backdrop{position:absolute !important;left:0 !important;top:0 !important;width:100% !important;height:100% !important;pointer-events:none !important;background:radial-gradient(ellipse at 50% 48%,rgba(16,46,74,.42),rgba(8,14,24,.78) 76%) !important;}',
+					'.xlcj-cz-backdrop.awaken{background:radial-gradient(ellipse at 50% 48%,rgba(140,32,42,.26),rgba(14,38,66,.74) 48%,rgba(6,8,14,.88) 84%) !important;}',
+					'.xlcj-cz-scroll-wrap{position:absolute !important;left:50% !important;top:49% !important;width:min(82vw,860px) !important;aspect-ratio:1200/504 !important;transform:translate(-50%,-50%) !important;pointer-events:none !important;z-index:99995 !important;clip-path:inset(0 50% 0 50%);animation:xlcjCzScrollUnroll var(--sdur,2750ms) cubic-bezier(.18,.84,.28,1) forwards !important;}',
+					'@keyframes xlcjCzScrollUnroll{0%{clip-path:inset(0 50% 0 50%);opacity:.25;transform:translate(-50%,-50%) scale(.94);}18%{clip-path:inset(0 0% 0 0%);opacity:1;transform:translate(-50%,-50%) scale(1);}84%{clip-path:inset(0 0% 0 0%);opacity:1;transform:translate(-50%,-50%) scale(1.01);}100%{clip-path:inset(0 8% 0 8%);opacity:0;transform:translate(-50%,-52%) scale(1.03);}}',
+					'.xlcj-cz-scroll-img{position:absolute !important;left:0 !important;top:0 !important;width:100% !important;height:100% !important;object-fit:contain !important;filter:drop-shadow(0 12px 28px rgba(0,0,0,.68)) !important;}',
+					'.xlcj-cz-cutout{position:absolute !important;left:50% !important;top:49% !important;height:min(66vh,460px) !important;width:auto !important;pointer-events:none !important;z-index:99996 !important;object-fit:contain !important;-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 80%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 80%,transparent 100%);filter:drop-shadow(0 10px 24px rgba(6,22,40,.8)) !important;animation:xlcjCzCutoutIn var(--sdur,2750ms) cubic-bezier(.16,.84,.28,1) forwards !important;}',
+					'.xlcj-cz-cutout.awaken{height:min(72vh,510px) !important;filter:drop-shadow(0 0 18px rgba(72,175,235,.55)) drop-shadow(0 12px 28px rgba(0,0,0,.85)) !important;}',
+					'@keyframes xlcjCzCutoutIn{0%{opacity:0;transform:translate(-138%,-46%) scale(.9);}16%{opacity:1;transform:translate(-98%,-51%) scale(1);}82%{opacity:1;transform:translate(-94%,-52.5%) scale(1.02);}100%{opacity:0;transform:translate(-88%,-54%) scale(1.05);}}',
+					'.xlcj-cz-title-box{position:absolute !important;left:50% !important;top:48% !important;transform:translate(6%,-50%) !important;pointer-events:none !important;z-index:99997 !important;text-align:left !important;font-family:"STKaiti","KaiTi","STXingkai","FangSong","Microsoft YaHei",serif !important;animation:xlcjCzTitleIn var(--sdur,2750ms) cubic-bezier(.18,.86,.3,1) forwards !important;}',
+					'@keyframes xlcjCzTitleIn{0%{opacity:0;transform:translate(16%,-46%) scale(1.08);}22%{opacity:0;transform:translate(14%,-47%) scale(1.04);}34%{opacity:1;transform:translate(4%,-50%) scale(1);}84%{opacity:1;transform:translate(4%,-50%) scale(1);}100%{opacity:0;transform:translate(2%,-54%) scale(.98);}}',
+					'.xlcj-cz-main-title{position:relative !important;font-size:clamp(30px,4.2vw,48px) !important;line-height:1.18 !important;font-weight:900 !important;letter-spacing:8px !important;color:#182436 !important;text-shadow:0 0 12px rgba(248,243,228,.95),0 2px 2px rgba(255,255,255,.78) !important;white-space:nowrap !important;}',
+					'.xlcj-cz-main-title.awaken{color:#261318 !important;text-shadow:0 0 14px rgba(255,212,130,.95),0 0 26px rgba(198,46,56,.65),0 1px 0 rgba(255,248,230,.9) !important;}',
+					'.xlcj-cz-sub-title{position:relative !important;margin-top:8px !important;font-size:clamp(14px,1.5vw,18px) !important;line-height:1.35 !important;font-weight:700 !important;letter-spacing:4px !important;color:#2c4a6b !important;text-shadow:0 1px 4px rgba(255,252,240,.92) !important;white-space:nowrap !important;}',
+					'.xlcj-cz-sub-title.awaken{color:#8c232c !important;}',
+					'.xlcj-cz-desc-line{position:relative !important;margin-top:6px !important;font-size:12px !important;letter-spacing:2px !important;color:#4f5d6b !important;white-space:nowrap !important;}',
+					'.xlcj-cz-stamp{position:absolute !important;right:-46px !important;bottom:-10px !important;width:44px !important;height:44px !important;border:3px solid #b5242c !important;border-radius:4px !important;background:rgba(181,36,44,.12) !important;color:#b5242c !important;font-size:18px !important;font-weight:900 !important;line-height:1.02 !important;display:flex !important;align-items:center !important;justify-content:center !important;text-align:center !important;box-shadow:0 0 10px rgba(181,36,44,.4),inset 0 0 6px rgba(181,36,44,.28) !important;opacity:0;animation:xlcjCzStampPop 1900ms cubic-bezier(.2,.9,.26,1) 520ms forwards !important;}',
+					'@keyframes xlcjCzStampPop{0%{opacity:0;transform:scale(2.5) rotate(-18deg);}16%{opacity:.96;transform:scale(.92) rotate(-7deg);}24%{opacity:1;transform:scale(1) rotate(-6deg);}88%{opacity:1;transform:scale(1) rotate(-6deg);}100%{opacity:0;transform:scale(.96) rotate(-6deg);}}',
+					'.xlcj-cz-particle{position:absolute !important;pointer-events:none !important;z-index:99998 !important;object-fit:contain !important;will-change:transform,opacity;animation:xlcjCzDrift var(--pdur,2200ms) cubic-bezier(.22,.6,.36,1) var(--pdel,0ms) forwards !important;opacity:0;}',
+					'@keyframes xlcjCzDrift{0%{opacity:0;transform:translate3d(0,0,0) rotate(var(--r0,0deg)) scale(var(--s0,.8));}14%{opacity:.96;}80%{opacity:.9;}100%{opacity:0;transform:translate3d(var(--dx,120px),var(--dy,220px),0) rotate(var(--r1,260deg)) rotateX(180deg) rotateY(140deg) scale(var(--s1,.6));}}',
+					'.xlcj-cz-orb{position:absolute !important;border-radius:50% !important;pointer-events:none !important;z-index:99997 !important;will-change:transform,opacity;animation:xlcjCzOrbFly var(--odur,900ms) cubic-bezier(.32,.1,.22,1) var(--odel,0ms) forwards !important;opacity:0;}',
+					'@keyframes xlcjCzOrbFly{0%{opacity:0;transform:translate(0,0) scale(.5);}18%{opacity:1;transform:translate(var(--mx,40px),var(--my,-55px)) scale(1.15);}85%{opacity:.95;}100%{opacity:0;transform:translate(var(--tx,220px),var(--ty,-140px)) scale(.25);}}',
+					'.xlcj-cz-drink-glyph{position:absolute !important;pointer-events:none !important;z-index:99995 !important;font-family:"STKaiti","KaiTi","STXingkai",serif !important;font-size:32px !important;font-weight:900 !important;color:rgba(214,242,255,.92) !important;text-shadow:0 0 12px rgba(42,148,214,.95),0 0 22px rgba(18,52,92,.9),0 2px 4px rgba(0,0,0,.75) !important;transform:translate(-50%,-50%);animation:xlcjCzGlyphRise 920ms cubic-bezier(.16,.84,.3,1) forwards !important;}',
+					'@keyframes xlcjCzGlyphRise{0%{opacity:0;transform:translate(-50%,-20%) scale(.68) rotate(-8deg);}22%{opacity:.98;transform:translate(-50%,-55%) scale(1.08) rotate(2deg);}75%{opacity:.82;transform:translate(-50%,-95%) scale(1) rotate(5deg);}100%{opacity:0;transform:translate(-50%,-135%) scale(.88) rotate(8deg);}}',
+					'.xlcj-cz-slash-el{position:absolute !important;pointer-events:none !important;z-index:99996 !important;object-fit:contain !important;transform-origin:center center !important;animation:xlcjCzSlashAnim 640ms cubic-bezier(.14,.86,.26,1) forwards !important;}',
+					'@keyframes xlcjCzSlashAnim{0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--ang,0deg)) scale(.45,.25);}22%{opacity:1;transform:translate(-50%,-50%) rotate(var(--ang,0deg)) scale(1.08,1.02);}70%{opacity:.92;transform:translate(-50%,-50%) rotate(var(--ang,0deg)) scale(1.15,1.06);}100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--ang,0deg)) scale(1.26,1.12);}}',
+					'.xlcj-cz-fire-el{position:absolute !important;pointer-events:none !important;z-index:99996 !important;object-fit:contain !important;mix-blend-mode:screen !important;transform-origin:center center !important;animation:xlcjCzFireBurst var(--fdur,980ms) cubic-bezier(.16,.84,.3,1) forwards !important;}',
+					'@keyframes xlcjCzFireBurst{0%{opacity:0;transform:translate(-50%,-50%) scale(.28) rotate(-35deg);}24%{opacity:1;transform:translate(-50%,-50%) scale(1.06) rotate(22deg);}72%{opacity:.9;transform:translate(-50%,-50%) scale(1.2) rotate(72deg);}100%{opacity:0;transform:translate(-50%,-50%) scale(1.42) rotate(118deg);}}',
+					'.xlcj-cz-seal-wrap{position:absolute !important;pointer-events:none !important;z-index:99996 !important;width:136px !important;height:52px !important;transform:translate(-50%,-50%) rotate(-10deg) !important;display:flex !important;align-items:center !important;justify-content:center !important;background:linear-gradient(90deg,transparent,rgba(244,236,216,.92) 16%,rgba(244,236,216,.94) 84%,transparent) !important;border-top:1px solid rgba(36,64,96,.7) !important;border-bottom:1px solid rgba(36,64,96,.7) !important;box-shadow:0 4px 18px rgba(0,0,0,.6) !important;animation:xlcjCzSealAnim 1180ms cubic-bezier(.18,.88,.28,1) forwards !important;}',
+					'@keyframes xlcjCzSealAnim{0%{opacity:0;transform:translate(-50%,-50%) rotate(-10deg) scaleX(.2);}18%{opacity:1;transform:translate(-50%,-50%) rotate(-10deg) scaleX(1.04);}26%{transform:translate(-50%,-50%) rotate(-10deg) scaleX(1);}82%{opacity:1;transform:translate(-50%,-50%) rotate(-10deg) scaleX(1);}100%{opacity:0;transform:translate(-50%,-56%) rotate(-10deg) scale(.92);}}',
+					'.xlcj-cz-seal-stamp{padding:3px 10px !important;border:2.5px solid #b5242c !important;border-radius:3px !important;color:#b5242c !important;background:rgba(181,36,44,.1) !important;font-family:"STKaiti","KaiTi",serif !important;font-size:20px !important;font-weight:900 !important;letter-spacing:4px !important;box-shadow:0 0 10px rgba(181,36,44,.35) !important;animation:xlcjCzSealPop 1120ms cubic-bezier(.2,.9,.28,1) forwards !important;}',
+					'@keyframes xlcjCzSealPop{0%{opacity:0;transform:scale(2.1) rotate(8deg);}26%{opacity:1;transform:scale(.95) rotate(-2deg);}36%{transform:scale(1) rotate(0deg);}100%{opacity:1;transform:scale(1) rotate(0deg);}}',
+					'.xlcj-cz-fushi-card{position:absolute !important;pointer-events:none !important;z-index:99995 !important;width:92px !important;height:92px !important;object-fit:contain !important;filter:drop-shadow(0 0 14px rgba(125,211,252,.85)) drop-shadow(0 0 24px rgba(255,220,145,.65)) !important;animation:xlcjCzFushiAnim 1050ms cubic-bezier(.16,.84,.3,1) forwards !important;}',
+					'@keyframes xlcjCzFushiAnim{0%{opacity:0;transform:translate(-50%,-20%) scale(.45) rotate(-14deg);}26%{opacity:1;transform:translate(-50%,-58%) scale(1.06) rotate(4deg);}76%{opacity:.95;transform:translate(-50%,-72%) scale(1) rotate(-2deg);}100%{opacity:0;transform:translate(-50%,-95%) scale(.86) rotate(6deg);}}',
 					/* 仿曹髦专属竖向「烬火轨」+ 顶置紧凑牌匾（鼠标穿透，绝不遮挡技能按钮） */
 					'.xlcj-hud{position:absolute !important;display:flex !important;align-items:stretch !important;pointer-events:none !important;z-index:8810 !important;transition:none !important;font-family:"Microsoft YaHei","STKaiti",serif !important;}',
 					'.xlcj-hud-plaques{position:absolute !important;display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:3px !important;width:148px !important;padding:0 !important;pointer-events:none !important;z-index:8805 !important;transition:none !important;font-family:"Microsoft YaHei","STKaiti",serif !important;}',
@@ -160,6 +198,55 @@
 				ring.style.boxShadow = shadowCss;
 				layer.appendChild(ring);
 				setTimeout(function () { if (ring.parentNode) ring.parentNode.removeChild(ring); }, 680);
+			}
+
+			var czPreloaded = false;
+			var czGlyphIdx = 0;
+			function czImg(file) {
+				var base = (typeof lib != 'undefined' && lib && lib.assetURL) ? lib.assetURL : '';
+				return base + 'extension/星落成烬/' + file;
+			}
+			function preloadCzAssets() {
+				if (czPreloaded || typeof Image == 'undefined') return;
+				czPreloaded = true;
+				var files = ['xlcj_cz_scroll.png', 'xlcj_cz_cutout.png', 'xlcj_cz_cutout2.png', 'xlcj_cz_slash.png', 'xlcj_cz_fire.png', 'xlcj_cz_petal.png', 'xlcj_cz_paper.png'];
+				for (var i = 0; i < files.length; i++) {
+					var im = new Image();
+					im.src = czImg(files[i]);
+				}
+			}
+			function spawnCzParticles(layer, cx, cy, spreadX, spreadY, count, mode) {
+				if (!layer) return;
+				var nowCount = layer.querySelectorAll('.xlcj-cz-particle').length;
+				var budget = Math.max(0, 36 - nowCount);
+				var n = Math.min(count || 8, budget);
+				for (var i = 0; i < n; i++) {
+					var usePaper = (mode == 'paper') ? true : (mode == 'petal' ? false : (i % 3 === 0));
+					var img = document.createElement('img');
+					img.className = 'xlcj-cz-particle';
+					img.src = czImg(usePaper ? 'xlcj_cz_paper.png' : 'xlcj_cz_petal.png');
+					var sz = usePaper ? (28 + Math.random() * 24) : (16 + Math.random() * 14);
+					img.style.width = sz.toFixed(0) + 'px';
+					img.style.height = sz.toFixed(0) + 'px';
+					img.style.left = (cx + (Math.random() - 0.5) * spreadX).toFixed(0) + 'px';
+					img.style.top = (cy + (Math.random() - 0.5) * spreadY).toFixed(0) + 'px';
+					var dx = (mode == 'burst') ? ((Math.random() - 0.5) * 200) : ((Math.random() - 0.25) * 220);
+					var dy = (mode == 'burst') ? (-40 - Math.random() * 130) : (110 + Math.random() * 220);
+					var dur = (mode == 'burst' ? 950 : 1850) + Math.floor(Math.random() * 750);
+					var del = (mode == 'burst') ? Math.floor(Math.random() * 120) : Math.floor(Math.random() * 680);
+					img.style.setProperty('--dx', dx.toFixed(0) + 'px');
+					img.style.setProperty('--dy', dy.toFixed(0) + 'px');
+					img.style.setProperty('--r0', (Math.random() * 160 - 80).toFixed(0) + 'deg');
+					img.style.setProperty('--r1', (Math.random() * 320 + 120).toFixed(0) + 'deg');
+					img.style.setProperty('--s0', (0.75 + Math.random() * 0.4).toFixed(2));
+					img.style.setProperty('--s1', (0.45 + Math.random() * 0.45).toFixed(2));
+					img.style.setProperty('--pdur', dur + 'ms');
+					img.style.setProperty('--pdel', del + 'ms');
+					layer.appendChild(img);
+					(function (el, t) {
+						setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, t);
+					})(img, dur + del + 120);
+				}
 			}
 
 			return {
@@ -362,6 +449,322 @@
 						setTimeout(function () { if (row.parentNode) row.parentNode.removeChild(row); }, 1400);
 					} catch (e) { }
 				},
+
+				// 8. 烬·曹植 进场演出（【醉墨·诗酒入局】：墨卷展开 + 全身破框滑入 + 朱砂落印 + 5笺10酒流光入牌堆）
+				czIntro: function (player) {
+					try {
+						if (!ensureStyle()) return;
+						preloadCzAssets();
+						var layer = getLayer('xlcj-vfx-root');
+						if (!layer) return;
+						var host = getHost();
+						var w = (host && host.offsetWidth) || window.innerWidth || 1280;
+						var h = (host && host.offsetHeight) || window.innerHeight || 720;
+						var stage = document.createElement('div');
+						stage.className = 'xlcj-cz-stage';
+						stage.style.setProperty('--sdur', '2750ms');
+						stage.innerHTML = '<div class="xlcj-cz-backdrop"></div>';
+
+						var sw = document.createElement('div');
+						sw.className = 'xlcj-cz-scroll-wrap';
+						sw.style.setProperty('--sdur', '2750ms');
+						var si = document.createElement('img');
+						si.className = 'xlcj-cz-scroll-img';
+						si.src = czImg('xlcj_cz_scroll.png');
+						sw.appendChild(si);
+						stage.appendChild(sw);
+
+						var cut = document.createElement('img');
+						cut.className = 'xlcj-cz-cutout';
+						cut.style.setProperty('--sdur', '2750ms');
+						cut.src = czImg('xlcj_cz_cutout.png');
+						stage.appendChild(cut);
+
+						var tb = document.createElement('div');
+						tb.className = 'xlcj-cz-title-box';
+						tb.style.setProperty('--sdur', '2750ms');
+						tb.innerHTML = '<div class="xlcj-cz-main-title">烬 · 曹植</div>'
+							+ '<div class="xlcj-cz-sub-title">落梅孤骨 · 醉墨成诗</div>'
+							+ '<div class="xlcj-cz-desc-line">五卷素笺 · 十斛清醪入局</div>'
+							+ '<div class="xlcj-cz-stamp">烬</div>';
+						stage.appendChild(tb);
+						layer.appendChild(stage);
+
+						// 漫天红梅与飞笺飘落
+						spawnCzParticles(layer, w * 0.52, h * 0.14, w * 0.85, h * 0.24, 18, 'mix');
+
+						// 5 道素笺微光 + 10 点青玉酒光从袖口汇向牌堆计数区
+						var pileEl = document.querySelector('#cardPileNumber,.cardPileNumber,.card-pile-number') || null;
+						var destX = w * 0.88;
+						var destY = h * 0.14;
+						if (pileEl && pileEl.getBoundingClientRect && host && host.getBoundingClientRect) {
+							var pr = pileEl.getBoundingClientRect();
+							var hr = host.getBoundingClientRect();
+							if (pr.width > 0) {
+								destX = pr.left - hr.left + pr.width / 2;
+								destY = pr.top - hr.top + pr.height / 2;
+							}
+						}
+						var origX = w * 0.38;
+						var origY = h * 0.44;
+						for (var k = 0; k < 15; k++) {
+							var isJian = k < 5;
+							var orb = document.createElement('div');
+							orb.className = 'xlcj-cz-orb';
+							var osz = isJian ? 10 : 7;
+							orb.style.width = osz + 'px';
+							orb.style.height = osz + 'px';
+							var ox = origX + (Math.random() - 0.5) * 90;
+							var oy = origY + (Math.random() - 0.5) * 70;
+							orb.style.left = ox.toFixed(0) + 'px';
+							orb.style.top = oy.toFixed(0) + 'px';
+							orb.style.background = isJian
+								? 'radial-gradient(circle,#fffbeb,#f6d38b 62%,#d97706)'
+								: 'radial-gradient(circle,#e0f2fe,#38bdf8 62%,#0369a1)';
+							orb.style.boxShadow = isJian
+								? '0 0 12px rgba(251,191,36,.95),0 0 22px rgba(245,158,11,.6)'
+								: '0 0 10px rgba(56,189,248,.95),0 0 18px rgba(14,165,233,.6)';
+							var tx = destX - ox + (Math.random() - 0.5) * 26;
+							var ty = destY - oy + (Math.random() - 0.5) * 22;
+							orb.style.setProperty('--mx', (tx * 0.38 + (Math.random() - 0.5) * 90).toFixed(0) + 'px');
+							orb.style.setProperty('--my', (ty * 0.35 - 50 - Math.random() * 60).toFixed(0) + 'px');
+							orb.style.setProperty('--tx', tx.toFixed(0) + 'px');
+							orb.style.setProperty('--ty', ty.toFixed(0) + 'px');
+							var odur = 820 + Math.floor(Math.random() * 280);
+							var odel = 950 + k * 42;
+							orb.style.setProperty('--odur', odur + 'ms');
+							orb.style.setProperty('--odel', odel + 'ms');
+							layer.appendChild(orb);
+							(function (el, t) {
+								setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, t);
+							})(orb, odur + odel + 120);
+						}
+
+						setTimeout(function () { if (stage.parentNode) stage.parentNode.removeChild(stage); }, 2840);
+					} catch (e) { }
+				},
+
+				// 9. 烬·曹植 9 烬觉醒演出（【七步成烬 · 作笺】：半身大特写 + 墨卷 + 靛青朱砂诗火 + 水墨横扫 + 满屏梅笺）
+				czAwaken: function (player) {
+					try {
+						if (!ensureStyle()) return;
+						preloadCzAssets();
+						var layer = getLayer('xlcj-vfx-root');
+						if (!layer) return;
+						var host = getHost();
+						var w = (host && host.offsetWidth) || window.innerWidth || 1280;
+						var h = (host && host.offsetHeight) || window.innerHeight || 720;
+
+						var stage = document.createElement('div');
+						stage.className = 'xlcj-cz-stage';
+						stage.style.setProperty('--sdur', '3100ms');
+						stage.innerHTML = '<div class="xlcj-cz-backdrop awaken"></div>';
+
+						// 底层靛青朱砂双色诗火环旋转扩散
+						var fire = document.createElement('img');
+						fire.className = 'xlcj-cz-fire-el';
+						fire.src = czImg('xlcj_cz_fire.png');
+						var fsz = Math.min(w, h) * 0.88;
+						fire.style.width = fsz.toFixed(0) + 'px';
+						fire.style.height = fsz.toFixed(0) + 'px';
+						fire.style.left = (w * 0.42).toFixed(0) + 'px';
+						fire.style.top = (h * 0.5).toFixed(0) + 'px';
+						fire.style.setProperty('--fdur', '2800ms');
+						stage.appendChild(fire);
+
+						var sw = document.createElement('div');
+						sw.className = 'xlcj-cz-scroll-wrap';
+						sw.style.setProperty('--sdur', '3100ms');
+						var si = document.createElement('img');
+						si.className = 'xlcj-cz-scroll-img';
+						si.src = czImg('xlcj_cz_scroll.png');
+						sw.appendChild(si);
+						stage.appendChild(sw);
+
+						// 半身执笔大特写破框滑入
+						var cut2 = document.createElement('img');
+						cut2.className = 'xlcj-cz-cutout awaken';
+						cut2.style.setProperty('--sdur', '3100ms');
+						cut2.src = czImg('xlcj_cz_cutout2.png');
+						stage.appendChild(cut2);
+
+						// 水墨弧锋横掠过卷面
+						var sl = document.createElement('img');
+						sl.className = 'xlcj-cz-slash-el';
+						sl.src = czImg('xlcj_cz_slash.png');
+						sl.style.left = (w * 0.58).toFixed(0) + 'px';
+						sl.style.top = (h * 0.49).toFixed(0) + 'px';
+						sl.style.width = Math.min(w * 0.65, 680).toFixed(0) + 'px';
+						sl.style.setProperty('--ang', '-10deg');
+						sl.style.animationDelay = '380ms';
+						stage.appendChild(sl);
+
+						var tb = document.createElement('div');
+						tb.className = 'xlcj-cz-title-box';
+						tb.style.setProperty('--sdur', '3100ms');
+						tb.innerHTML = '<div class="xlcj-cz-main-title awaken">七步成烬</div>'
+							+ '<div class="xlcj-cz-sub-title awaken">九烬圆满 · 解锁【作笺】</div>'
+							+ '<div class="xlcj-cz-desc-line">挥毫落纸 · 赋诗讨逆 · 回1血摸2牌</div>'
+							+ '<div class="xlcj-cz-stamp">作笺</div>';
+						stage.appendChild(tb);
+						layer.appendChild(stage);
+
+						spawnCzParticles(layer, w * 0.5, h * 0.14, w * 0.92, h * 0.28, 26, 'mix');
+						if (player) this.emberBurst(player, 2);
+						setTimeout(function () { if (stage.parentNode) stage.parentNode.removeChild(stage); }, 3200);
+					} catch (e) { }
+				},
+
+				// 10. 烬·曹植 【酒诗】饮酒墨纹涟漪 + 诗字飘升（内置节流防连饮刷屏）
+				czDrink: function (player) {
+					try {
+						if (!ensureStyle() || !player) return;
+						preloadCzAssets();
+						var layer = getLayer('xlcj-vfx-root');
+						if (!layer) return;
+						var pos = getRelRect(player);
+						spawnRing(pos.x, pos.y, Math.max(pos.w, 108), '2px solid rgba(92,188,236,.92)', '0 0 20px rgba(32,126,188,.85)');
+						var activeGlyphs = layer.querySelectorAll('.xlcj-cz-drink-glyph');
+						if (activeGlyphs.length < 6) {
+							var words = ['诗', '酒', '醉', '梅', '墨', '雪'];
+							var g = document.createElement('div');
+							g.className = 'xlcj-cz-drink-glyph';
+							g.textContent = words[(czGlyphIdx++) % words.length];
+							g.style.left = (pos.x + (Math.random() - 0.5) * pos.w * 0.55).toFixed(0) + 'px';
+							g.style.top = (pos.y - pos.h * 0.1 + (Math.random() - 0.5) * pos.h * 0.25).toFixed(0) + 'px';
+							layer.appendChild(g);
+							setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, 960);
+						}
+						spawnCzParticles(layer, pos.x, pos.y, pos.w * 0.85, pos.h * 0.5, 3, 'mix');
+					} catch (e) { }
+				},
+
+				// 11. 烬·曹植 【酒诗·以诗催锋】水墨弧斩（tier=1 霜墨锋，tier=2 强中叠朱砂红锋+碎梅）
+				czSlash: function (source, target, tier) {
+					try {
+						if (!ensureStyle() || !target) return;
+						preloadCzAssets();
+						var layer = getLayer('xlcj-vfx-root');
+						if (!layer) return;
+						var tp = getRelRect(target);
+						var ang = -22;
+						if (source && source != target) {
+							var sp = getRelRect(source);
+							ang = Math.atan2(tp.y - sp.y, tp.x - sp.x) * 180 / Math.PI;
+						}
+						var sl = document.createElement('img');
+						sl.className = 'xlcj-cz-slash-el';
+						sl.src = czImg('xlcj_cz_slash.png');
+						var sw = Math.max(tp.w * 1.9, 230);
+						sl.style.width = sw.toFixed(0) + 'px';
+						sl.style.left = tp.x.toFixed(0) + 'px';
+						sl.style.top = tp.y.toFixed(0) + 'px';
+						sl.style.setProperty('--ang', ang.toFixed(1) + 'deg');
+						if (tier >= 2) {
+							sl.style.filter = 'drop-shadow(0 0 12px rgba(210,48,62,.95)) drop-shadow(0 0 24px rgba(56,189,248,.85))';
+							spawnRing(tp.x, tp.y, Math.max(tp.w, 118), '2.5px solid rgba(220,56,68,.95)', '0 0 24px rgba(196,42,58,.9)');
+							spawnCzParticles(layer, tp.x, tp.y, tp.w * 0.8, tp.h * 0.6, 8, 'petal');
+						} else {
+							sl.style.filter = 'drop-shadow(0 0 10px rgba(96,192,240,.92))';
+							spawnRing(tp.x, tp.y, Math.max(tp.w, 108), '2px solid rgba(125,211,252,.92)', '0 0 18px rgba(56,189,248,.8)');
+							spawnCzParticles(layer, tp.x, tp.y, tp.w * 0.6, tp.h * 0.5, 4, 'petal');
+						}
+						layer.appendChild(sl);
+						setTimeout(function () { if (sl.parentNode) sl.parentNode.removeChild(sl); }, 700);
+					} catch (e) { }
+				},
+
+				// 12. 烬·曹植 【醉墨·墨护】素雪墨屏 & 【寻笺】飞笺聚散
+				czShield: function (player) {
+					try {
+						if (!ensureStyle() || !player) return;
+						preloadCzAssets();
+						var layer = getLayer('xlcj-vfx-root');
+						if (!layer) return;
+						var pos = getRelRect(player);
+						spawnRing(pos.x, pos.y, Math.max(pos.w * 1.15, 126), '2.5px solid rgba(186,230,253,.95)', '0 0 24px rgba(56,189,248,.85),inset 0 0 16px rgba(224,242,254,.55)');
+						spawnCzParticles(layer, pos.x, pos.y, pos.w * 0.9, pos.h * 0.7, 5, 'mix');
+					} catch (e) { }
+				},
+				czPaperBurst: function (player, count) {
+					try {
+						if (!ensureStyle() || !player) return;
+						preloadCzAssets();
+						var layer = getLayer('xlcj-vfx-root');
+						if (!layer) return;
+						var pos = getRelRect(player);
+						spawnRing(pos.x, pos.y, Math.max(pos.w, 110), '2px solid rgba(246,214,142,.92)', '0 0 20px rgba(125,211,252,.85)');
+						spawnCzParticles(layer, pos.x, pos.y, pos.w * 0.9, pos.h * 0.7, count || 6, 'paper');
+					} catch (e) { }
+				},
+
+				// 13. 烬·曹植 【笺·赋诗】素笺温润回血摸牌特效
+				czFushi: function (target) {
+					try {
+						if (!ensureStyle() || !target) return;
+						preloadCzAssets();
+						var layer = getLayer('xlcj-vfx-root');
+						if (!layer) return;
+						var pos = getRelRect(target);
+						spawnRing(pos.x, pos.y, Math.max(pos.w, 116), '2px solid rgba(145,225,255,.95)', '0 0 22px rgba(250,214,132,.8)');
+						var cardEl = document.createElement('img');
+						cardEl.className = 'xlcj-cz-fushi-card';
+						cardEl.src = czImg('xlcj_cz_paper.png');
+						cardEl.style.left = pos.x.toFixed(0) + 'px';
+						cardEl.style.top = pos.y.toFixed(0) + 'px';
+						layer.appendChild(cardEl);
+						setTimeout(function () { if (cardEl.parentNode) cardEl.parentNode.removeChild(cardEl); }, 1100);
+						spawnCzParticles(layer, pos.x, pos.y, pos.w * 0.85, pos.h * 0.65, 6, 'mix');
+					} catch (e) { }
+				},
+
+				// 14. 烬·曹植 【笺·讨逆】靛青朱砂双色诗火爆裂
+				czTaoni: function (source, target, dmg) {
+					try {
+						if (!ensureStyle() || !target) return;
+						preloadCzAssets();
+						var layer = getLayer('xlcj-vfx-root');
+						if (!layer) return;
+						var tp = getRelRect(target);
+						var fire = document.createElement('img');
+						fire.className = 'xlcj-cz-fire-el';
+						fire.src = czImg('xlcj_cz_fire.png');
+						var fsz = Math.max(tp.w * 1.95, 220) + Math.min(80, ((dmg || 1) - 1) * 28);
+						fire.style.width = fsz.toFixed(0) + 'px';
+						fire.style.height = fsz.toFixed(0) + 'px';
+						fire.style.left = tp.x.toFixed(0) + 'px';
+						fire.style.top = tp.y.toFixed(0) + 'px';
+						fire.style.setProperty('--fdur', '960ms');
+						layer.appendChild(fire);
+						setTimeout(function () { if (fire.parentNode) fire.parentNode.removeChild(fire); }, 1020);
+						spawnRing(tp.x, tp.y, Math.max(tp.w, 126), '3px solid rgba(226,76,62,.95)', '0 0 28px rgba(56,189,248,.9)');
+						spawnCzParticles(layer, tp.x, tp.y, tp.w * 0.9, tp.h * 0.7, 7, 'mix');
+						var arena = (typeof ui != 'undefined' && ui && ui.arena) ? ui.arena : document.querySelector('#arena');
+						if (arena && !arena.classList.contains('xlcj-shaking')) {
+							arena.classList.add('xlcj-shaking');
+							setTimeout(function () { arena.classList.remove('xlcj-shaking'); }, 240);
+						}
+					} catch (e) { }
+				},
+
+				// 15. 烬·曹植 【作笺·挥毫落纸】宣纸墨条 + 朱砂方印（封手 / 缄口）
+				czSeal: function (target, stampText) {
+					try {
+						if (!ensureStyle() || !target) return;
+						preloadCzAssets();
+						var layer = getLayer('xlcj-vfx-root');
+						if (!layer) return;
+						var tp = getRelRect(target);
+						var wrap = document.createElement('div');
+						wrap.className = 'xlcj-cz-seal-wrap';
+						wrap.style.left = tp.x.toFixed(0) + 'px';
+						wrap.style.top = tp.y.toFixed(0) + 'px';
+						wrap.innerHTML = '<div class="xlcj-cz-seal-stamp">' + (stampText || '封手') + '</div>';
+						layer.appendChild(wrap);
+						setTimeout(function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }, 1240);
+						spawnCzParticles(layer, tp.x, tp.y, tp.w * 0.8, tp.h * 0.6, 5, 'petal');
+					} catch (e) { }
+				},
 			};
 		})();
 
@@ -375,6 +778,8 @@
 				var n2 = player.name2 || '';
 				if (n1 == 'xlcj_zhugeliang' || n2 == 'xlcj_zhugeliang') return 'zgl';
 				if (n1 == 'xlcj_liubei' || n2 == 'xlcj_liubei') return 'lb';
+				if (n1 == 'xlcj_caomao' || n2 == 'xlcj_caomao') return 'cm';
+				if (n1 == 'xlcj_caozhi' || n2 == 'xlcj_caozhi') return 'cz';
 				if (n1 == 'xlcj_weiyan' || n2 == 'xlcj_weiyan') return 'wy';
 				if (n1 == 'xlcj_jiangwei' || n2 == 'xlcj_jiangwei') return 'jw';
 				return null;
@@ -382,6 +787,22 @@
 
 			function getPlaqueDefs(kind, player) {
 				var m = (player && player.storage && player.storage.xlcj_jin_milestones) ? player.storage.xlcj_jin_milestones : {};
+				if (kind == 'cz') {
+					return [
+						{ text: '二烬 得基', lit: !!m[2], title: '2 烬：摸三张牌，回合开始随机获得一张基本牌' },
+						{ text: '四烬 畅饮', lit: !!m[4], title: '4 烬：用基本牌摸1牌，用【酒】后下张非酒牌无距无次' },
+						{ text: '七烬 续命', lit: !!m[7], title: '7 烬：当前回合结束后立即执行额外回合' },
+						{ text: '九烬 作笺', lit: !!m[9], title: '9 烬：获得【作笺】，回复1点体力并摸两张牌' },
+					];
+				}
+				if (kind == 'cm') {
+					return [
+						{ text: '二烬 破距', lit: !!m[2], title: '2 烬：摸三张牌，对「裂」目标使用牌无距离限制' },
+						{ text: '四烬 强中', lit: !!m[4], title: '4 烬：杀上限+1，对「裂」目标杀与决斗不可响应' },
+						{ text: '七烬 续命', lit: !!m[7], title: '7 烬：当前回合结束后立即执行额外回合' },
+						{ text: '九烬 血辇', lit: !!m[9], title: '9 烬：获得【血辇】，回复1点体力并摸两张牌' },
+					];
+				}
 				if (kind == 'zgl') {
 					var st = (player && player.storage) ? player.storage.xlcj_zgl_stance : null;
 					var stLabel = st == 'both' ? '星落双开' : (st == 'def' ? '八阵 · 守' : (st == 'atk' ? '北伐 · 攻' : '经天待选'));
@@ -670,6 +1091,16 @@
 						});
 					}
 					if (trickCard) player.gain(trickCard, 'gain2');
+				} else if (who == 'cm') {
+					player.addSkill('xlcj_cm_mile2_mod');
+					game.log(player, '触发【烬攫】（累计 2 个「烬」）：摸三张牌，对有「裂」标记的角色使用牌无距离限制');
+					if (game.xlcjVfx) game.xlcjVfx.milestone(player, '烬攫 · 二烬淬锋', '摸三张牌 · 对「裂」无距离限制');
+					player.draw(3);
+				} else if (who == 'cz') {
+					player.addSkill('xlcj_cz_mile2_draw');
+					game.log(player, '触发【烬攫】（累计 2 个「烬」）：摸三张牌，此后回合开始时随机获得一张基本牌');
+					if (game.xlcjVfx) game.xlcjVfx.milestone(player, '烬攫 · 二烬得基', '摸三张牌 · 回合开始获随机基本牌', 'ice');
+					player.draw(3);
 				} else {
 					game.log(player, '触发【烬攫】（累计 2 个「烬」）：摸三张牌');
 					if (game.xlcjVfx) game.xlcjVfx.milestone(player, '烬攫 · 二烬初燃', '摸三张牌');
@@ -693,6 +1124,15 @@
 					player.addSkill('xlcj_lb_mile4_double');
 					game.log(player, '触发【烬攫】（累计 4 个「烬」）：出牌阶段使用【杀】次数上限 +1，每回合前 X 张基本牌或普通锦囊牌结算两次（X 为已损体力，至少 1 且至多 2）');
 					if (game.xlcjVfx) game.xlcjVfx.milestone(player, '烬攫 · 四烬昭烈', '出杀上限+1 · 前X张牌双重结算');
+				} else if (who == 'cm') {
+					player.addSkill('xlcj_cm_mile4_mod');
+					player.addSkill('xlcj_cm_mile4_hit');
+					game.log(player, '触发【烬攫】（累计 4 个「烬」）：出牌阶段使用【杀】次数上限 +1，且对有「裂」标记的角色使用的【杀】和【决斗】不可被响应');
+					if (game.xlcjVfx) game.xlcjVfx.milestone(player, '烬攫 · 四烬裂甲', '出杀上限+1 · 对「裂」杀与决斗不可响应');
+				} else if (who == 'cz') {
+					player.addSkill('xlcj_cz_mile4_buff');
+					game.log(player, '触发【烬攫】（累计 4 个「烬」）：使用基本牌后摸一张牌，使用【酒】后本回合下一张非【酒】牌无距离和次数限制');
+					if (game.xlcjVfx) game.xlcjVfx.milestone(player, '烬攫 · 四烬畅饮', '用基本牌摸1 · 用酒后下张牌无距无次', 'ice');
 				} else {
 					player.addSkill('xlcj_jw_mile4_mod');
 					game.log(player, '触发【烬攫】（累计 4 个「烬」）：出牌阶段使用【杀】的次数上限 +1，且每回合首次使用【杀】无距离限制');
@@ -741,6 +1181,28 @@
 					if (game.xlcjVfx) {
 						game.xlcjVfx.starfall(player, '星落成烬', '九烬圆满 · 【龙怒】觉醒 · 额外回合');
 						game.xlcjVfx.setAura(player, 'rage');
+					}
+				} else if (who == 'cm') {
+					if (!player.hasSkill('xlcj_cm_xuenian')) {
+						player.addSkillLog('xlcj_cm_xuenian');
+					}
+					if (player.hp < player.maxHp) player.recover(1);
+					player.draw(2);
+					game.log(player, '触发【烬攫】（累计 9 个「烬」）：获得技能【血辇】，回复 1 点体力并摸两张牌');
+					if (game.xlcjVfx) {
+						game.xlcjVfx.starfall(player, '星落成烬', '九烬圆满 · 【血辇】觉醒 · 回1血摸2牌');
+						game.xlcjVfx.setAura(player, 'rage');
+					}
+				} else if (who == 'cz') {
+					if (!player.hasSkill('xlcj_cz_zuojian')) {
+						player.addSkillLog('xlcj_cz_zuojian');
+					}
+					if (player.hp < player.maxHp) player.recover(1);
+					player.draw(2);
+					game.log(player, '触发【烬攫】（累计 9 个「烬」）：获得技能【作笺】，回复 1 点体力并摸两张牌');
+					if (game.xlcjVfx) {
+						game.xlcjVfx.czAwaken(player);
+						game.xlcjVfx.setAura(player, 'cz-awake');
 					}
 				} else {
 					if (!player.hasSkill('xlcj_jw_jiufa')) {
@@ -923,6 +1385,134 @@
 			return list;
 		};
 
+		// 烬·曹髦 Helper：获取/初始化本出牌阶段【孤锋】状态（淬锋与拔剑已用次数）
+		game.xlcjEnsureCmGfStat = function (player, phaseUse) {
+			if (!player.storage.xlcj_cm_gf_stat || player.storage.xlcj_cm_gf_stat.phase !== phaseUse) {
+				player.storage.xlcj_cm_gf_stat = { phase: phaseUse, cuifengUsed: 0, bajianUsed: 0 };
+			}
+			return player.storage.xlcj_cm_gf_stat;
+		};
+
+		// 烬·曹髦 Helper：获取/初始化本回合【斩阙/血刃】状态（逐锋重置次数、破裂总数与血刃失血次数）
+		game.xlcjEnsureCmZqStat = function (player, phase) {
+			if (!player.storage.xlcj_cm_zq_stat || player.storage.xlcj_cm_zq_stat.phase !== phase) {
+				player.storage.xlcj_cm_zq_stat = { phase: phase, zhufengCount: 0, lieRemoved: 0, bloodBajianCount: 0 };
+			}
+			return player.storage.xlcj_cm_zq_stat;
+		};
+
+		// 烬·曹髦 Helper：枚举【孤锋·拔剑】按花色或血辇超频可合法使用的虚拟牌列表（无距离和次数限制）
+		game.xlcjGetCmBajianCards = function (player, mode) {
+			var list = [];
+			if (!player || !player.isIn()) return list;
+			var candidates = [];
+			if (mode == 'red' || mode == 'all') {
+				candidates.push(['基本', '', 'sha', 'fire']);
+				candidates.push(['锦囊', '', 'juedou']);
+			}
+			if (mode == 'black' || mode == 'all') {
+				candidates.push(['基本', '', 'sha', 'thunder']);
+				candidates.push(['锦囊', '', 'tiesuo']);
+			}
+			for (var i = 0; i < candidates.length; i++) {
+				var item = candidates[i];
+				var vcard = { name: item[2], isCard: true, storage: { xlcj_cm_bajian_free: true } };
+				if (item[3]) vcard.nature = item[3];
+				if (player.hasUseTarget(vcard, false, false)) {
+					list.push(item);
+				}
+			}
+			return list;
+		};
+
+		// 烬·曹髦 Helper：判断当前是否满足发动【孤锋·拔剑】的条件（支持耗 1 烬或血刃失 1 血，每回合失血限 2 次）
+		game.xlcjCanCmBajian = function (player, phase) {
+			if (!player || !player.isIn()) return false;
+			var zq = player.storage.xlcj_cm_zq_stat;
+			var bloodUsed = (zq && phase && zq.phase === phase) ? (zq.bloodBajianCount || 0) : 0;
+			var canJin = player.countMark('xlcj_jin') >= 1;
+			var canHp = player.hp > 0 && bloodUsed < 2;
+			if (!canJin && !canHp) return false;
+			if (phase && player.storage.xlcj_cm_xn_phase === phase) {
+				return game.xlcjGetCmBajianCards(player, 'all').length > 0;
+			}
+			var hs = player.getCards('h');
+			if (!hs || !hs.length) return false;
+			var hasRed = false;
+			var hasBlack = false;
+			for (var i = 0; i < hs.length; i++) {
+				var col = get.color(hs[i], player);
+				if (col == 'red') hasRed = true;
+				else if (col == 'black') hasBlack = true;
+			}
+			if (hasRed && game.xlcjGetCmBajianCards(player, 'red').length > 0) return true;
+			if (hasBlack && game.xlcjGetCmBajianCards(player, 'black').length > 0) return true;
+			return false;
+		};
+
+		// 烬·曹髦 Helper：在【孤锋·拔剑】确认出牌瞬间（oncard）结算扣烬/血刃失血与计次，防止被【斩阙】重置覆盖
+		game.xlcjPayCmBajian = function (player, card) {
+			if (card) {
+				if (!card.storage) card.storage = {};
+				card.storage.xlcj_cm_bajian_free = true;
+			}
+			if (!player || !player.isIn()) return;
+			if (player.storage && player.storage.xlcj_cm_gf_stat) {
+				player.storage.xlcj_cm_gf_stat.bajianUsed += 1;
+			}
+			var cost = (card && card.storage && card.storage.xlcj_cm_bajian_cost) || 'jin';
+			if (cost == 'hp') {
+				var ph = (_status && _status.currentPhase) || 'global';
+				var zq = game.xlcjEnsureCmZqStat(player, ph);
+				zq.bloodBajianCount = (zq.bloodBajianCount || 0) + 1;
+				player.loseHp(1);
+			} else {
+				player.removeMark('xlcj_jin', 1, false);
+			}
+			if (game.xlcjUi) game.xlcjUi.syncPlayer(player);
+		};
+
+		// 烬·曹植 Helper：记录本回合是否发动过【酒诗】
+		game.xlcjMarkCzJiushi = function (player) {
+			if (!player) return;
+			var ph = (_status && _status.currentPhase) || 'global';
+			player.storage.xlcj_cz_js_phase = ph;
+		};
+
+		// 烬·曹植 Helper：统计本回合已使用【酒】的数量
+		game.xlcjGetCzJiuUsed = function (player) {
+			if (!player || typeof player.getHistory != 'function') return 0;
+			return player.getHistory('useCard', function (evt) {
+				return evt && evt.card && (evt.card.viewAs || evt.card.name) == 'jiu';
+			}).length;
+		};
+
+		// 烬·曹植 Helper：随机获取一张基本牌（优先牌堆、次弃牌堆，兜底生成）
+		game.xlcjGetRandomBasicCard = function () {
+			var c = get.cardPile2(function (card) { return get.type(card) == 'basic'; });
+			if (!c) c = get.discardPile(function (card) { return get.type(card) == 'basic'; });
+			if (c) return c;
+			var pool = ['sha', 'shan', 'tao', 'jiu'];
+			var pick = pool[Math.floor(Math.random() * pool.length)];
+			return game.createCard2(pick, 'heart', 7);
+		};
+
+		// 烬·曹植 Helper：在【作笺·挥毫落纸】确认出牌瞬间扣费并标记强中/附加封锁
+		game.xlcjPayCzZuojian = function (player, card) {
+			if (card) {
+				if (!card.storage) card.storage = {};
+				card.storage.xlcj_cz_huihao = true;
+			}
+			if (!player || !player.isIn()) return;
+			var cost = (card && card.storage && card.storage.xlcj_cz_huihao_cost) || 'jin';
+			if (cost == 'jiushi') {
+				player.removeMark('xlcj_jiushi', 2, false);
+			} else {
+				player.removeMark('xlcj_jin', 1, false);
+			}
+			if (game.xlcjUi) game.xlcjUi.syncPlayer(player);
+		};
+
 		if (!window.__xlcjErrorHooked) {
 			window.__xlcjErrorHooked = true;
 			window.addEventListener('error', function (e) {
@@ -930,7 +1520,7 @@
 			});
 		}
 
-		// 阵亡双语音随机切换 & 胜利/MVP 结算语音挂载（覆盖星落成烬全系列四将）
+		// 阵亡双语音随机切换 & 胜利/MVP 结算语音挂载（覆盖星落成烬全系列六将）
 		if (!window.__xlcjAudioHooked && typeof game.playAudio == 'function') {
 			window.__xlcjAudioHooked = true;
 			var origPlayAudio = game.playAudio;
@@ -957,6 +1547,8 @@
 							xlcj_weiyan: 'win_xlcj_weiyan',
 							xlcj_zhugeliang: 'win_xlcj_zhugeliang',
 							xlcj_liubei: 'win_xlcj_liubei',
+							xlcj_caomao: 'win_xlcj_caomao',
+							xlcj_caozhi: 'win_xlcj_caozhi',
 						};
 						var winPrefix = winMap[game.me.name] || winMap[game.me.name1] || winMap[game.me.name2];
 						if (winPrefix) {
@@ -973,7 +1565,7 @@
 			editable: false,
 			package: {
 				author: 'tangyeyu',
-				intro: '自制扩展包「星落成烬」。收录武将：烬·姜维、烬·魏延、烬·诸葛亮、烬·刘备。',
+				intro: '自制扩展包「星落成烬」。收录武将：烬·姜维、烬·魏延、烬·诸葛亮、烬·刘备、烬·曹髦、烬·曹植。',
 			},
 
 			precontent: function () {
@@ -1014,6 +1606,22 @@
 								['xlcj_lb_jinjue', 'xlcj_lb_xiemin', 'xlcj_lb_xinde', 'xlcj_lb_zhaolie'],
 								['ext:星落成烬/xlcj_liubei.jpg', 'die:ext:星落成烬/die_xlcj_liubei1.mp3'],
 							],
+							// 烬·曹髦：4 血 4 上限，初始携带 烬攫 / 孤锋 / 斩阙；【血辇】由累计 9 个「烬」解锁后动态授予
+							xlcj_caomao: [
+								'male',
+								'wei',
+								4,
+								['xlcj_cm_jinjue', 'xlcj_cm_gufeng', 'xlcj_cm_zhanque'],
+								['ext:星落成烬/xlcj_caomao.jpg', 'die:ext:星落成烬/die_xlcj_caomao1.mp3'],
+							],
+							// 烬·曹植：1 血 5 上限，初始携带 烬攫 / 酒诗 / 醉墨；【作笺】由累计 9 个「烬」解锁后动态授予
+							xlcj_caozhi: [
+								'male',
+								'wei',
+								'1/5',
+								['xlcj_cz_jinjue', 'xlcj_cz_jiushi', 'xlcj_cz_zuimo'],
+								['ext:星落成烬/xlcj_caozhi.jpg', 'die:ext:星落成烬/die_xlcj_caozhi1.mp3'],
+							],
 						},
 
 						characterIntro: {
@@ -1021,6 +1629,8 @@
 							xlcj_weiyan: '烬·魏延（蜀 · 4 血）。<br>烬攫：锁定技，每当你受到 1 点伤害、失去 1 点体力或体力上限每次发生变化时，你获得 1 个「烬」标记。本局累计获得「烬」首次达到 2/4/7/9 个时依次触发：2 个摸三张牌；4 个出牌阶段使用【杀】次数上限 +1 且无距离限制，且每回合前 X 张造伤【杀】回复等量体力（X 为当前已损失体力值 - 1）；7 个当前回合结束后立即执行一个额外回合；9 个增加 1 点体力上限并回复 1 点体力且重置【焚栈】。<br>焚栈：限定技，回合开始时可失去 1 至当前体力值点体力（X），本回合出【杀】次数上限 +X、前 X 张【杀】伤害 +1 且不可被响应、首张造伤【杀】回复等量体力，且前 X 次造伤后可弃置受伤角色至多等量牌或摸等量牌。<br>镇远：每名角色每回合限一次，成为其他角色使用牌的目标时可移去 1 个「烬」令此牌无效，结算结束后若仍在弃牌堆则获得之。<br>残焰：濒死时若体力上限大于 2，可失去 2 点上限回复至 1 体力并获 1 个「残」；回合开始或结束时可失去 1 点体力换加 1 点上限并移去「残」。<br>烈斩：每回合限两次，当你需要使用或打出【杀】时，可失去 1 点体力，视为无距离限制使用或打出一张任意属性的【杀】。',
 							xlcj_zhugeliang: '烬·诸葛亮（蜀 · 4/7 血）。<br>烬攫：锁定技，受 1 点伤害、失 1 点体力或体力上限变化得 1「烬」，累计 2/4/6/7/9 依次触发：摸两牌并检索锦囊 / 手牌上限+2且锦囊无距、用锦囊摸牌(限2次) / 杀与普通伤害锦囊不可响应且每回合首伤令他人横置或弃1牌 / 额外回合且回合开始回 1 血摸 1 牌 / 永久双开【北伐】【八阵】且每轮开始回 1 血。<br>禳星：回合结束上限大于 4 失 1 上限观顶 X 牌弃任意至多拿 1 牌排序，否则观 3 至多拿 1 牌，未拿牌则回 1 血；出牌阶段限一次可失 1 血（上限大于 4 可选失 1 上限）摸 2 牌并重置形态专属技次数。<br>经天：开局及每轮切换【北伐】（杀+1/首杀或锦囊多指与增伤+专属【天雷】）或【八阵】（八卦/耗烬改红桃/空城扣「阵」收回回血+专属【奇门】），9「烬」双开。<br>星律：锁定技，免疫封印与延时锦囊，对本轮未受伤、未失体力且上限未变的角色无视防具、响应闪/无懈须弃牌否则你摸牌、出牌阶段压血威慑。',
 							xlcj_liubei: '烬·刘备（蜀 · 4/5 血）。<br>烬攫：锁定技，受 1 伤、失 1 血或体力上限变化得 1「烬」，累计 2/4/7/9 依次触发：摸三张牌 / 出【杀】上限+1且每回合前 X 张基本牌或普通锦囊牌结算执行两次（X 为已损体力，至少 1 且至多 2） / 当前回合结束后执行一个额外回合 / 获得技能【龙怒】并立即插入一个额外回合。<br>携民：锁定技，每名角色的回合限一次，场上任意角色成为牌的目标时，你可失去 1 点体力令此牌无效，然后选摸一张牌或结算后若仍在弃牌堆则获得之。<br>薪德：出牌阶段限两次，你可失去 1 点体力摸两张牌，并将任意张牌交给一名其他角色，交出至少两张牌时可视为无距离限制使用一张基本牌（每种牌名每回合限一次）。<br>昭烈：回合开始可耗 1「烬」回 1 血或失 1 血摸 3 牌；造伤时可改为火焰伤害；造伤后可摸 1 牌（每回合限当前体力且至多 3 次）；每回合前 Y 张【杀】或普通伤害锦囊无距且不可响应（Y 为已损体力且至多 2）。<br>（衍生技）龙怒：造伤时可得 1「烬」或耗 1「烬」令此伤害 +1；限定技，濒死时可弃置所有手牌（无手牌亦可），将体力回复至体力上限并摸两张牌。',
+							xlcj_caomao: '烬·曹髦（魏 · 4 血 · 高联动爆发）。<br>烬攫：锁定技，受 1 伤、失 1 血或体力上限变化得 1「烬」，累计 2/4/7/9 依次触发：摸三张牌且对「裂」目标用牌无距离限制 / 出【杀】上限+1且对「裂」目标的【杀】与【决斗】不可被响应 / 当前回合结束后执行一个额外回合 / 获得技能【血辇】，回复 1 点体力并摸两张牌。每轮限一次，濒死时可移去 2 个「烬」回复 1 点体力并摸一张牌。<br>孤锋：判定阶段有牌可失 1 血或耗 1「烬」清判定区并摸一牌；出牌阶段各限一次可「淬锋」（失 1 血摸 3 牌并令至多两名其他角色获「裂」，已有「裂」改为横置并弃一牌）或「拔剑」（移去 1「烬」或失去 1 点体力［每回合失血限两次］，将红色手牌当无距无次【火杀】/【决斗】、黑色手牌当无距无次【雷杀】/【铁索连环】使用）；当你使用【铁索连环】指定其他角色为目标后，若其无「裂」则令其获「裂」。<br>斩阙：对「裂」或横置目标用牌无视防具；对「裂」目标造伤时可移去其「裂」二选一：裂甲（伤害 +1，已横置或本回合发动过逐锋改 +2，存活再弃其一牌）或逐锋（摸一牌、重置拔剑已用次数至多三次、可令一名其他角色横置且若其无「裂」同时令其获「裂」）；本回合你每累计移去 2 个「裂」标记，回复 1 点体力；杀死角色后回 1 血摸 2 牌并双重置淬锋与拔剑。<br>（衍生技）血辇：出牌阶段限一次，体力失至 1（已为 1 改耗 2「烬」），令所有其他角色获「裂」、双重置淬锋与拔剑，本回合拔剑无需转化手牌、逐锋重置上限失效且每移去一个「裂」摸一牌；回合结束若本回合移去至少 3 个「裂」或杀过人，体力回满。',
+							xlcj_caozhi: '烬·曹植（魏 · 1/5 血 · 饮酒成诗爆发）。<br>烬攫：锁定技，受 1 伤、失 1 血或上限变化得 1「烬」，累计 2/4/7/9 依次触发：摸三张牌且此后回合开始随机获得一张基本牌 / 使用基本牌后摸一牌且用【酒】后本回合下一张非【酒】牌无距离和次数限制 / 当前回合结束后执行额外回合 / 获得技能【作笺】，回复 1 点体力并摸两张牌。<br>酒诗：每轮开始获得一张【酒】；使用【酒】无次数限制，场上有角色使用【酒】后你摸一牌并获 1「酒诗」标记；使用【杀】时可移去 1 个「酒诗」无距无次，或移去 2 个「酒诗」无距无次且不可被响应；每轮限一次濒死可视为使用【酒】；每回合限一次出牌阶段可失 1 血、失 1 上限或耗 1「烬」视为使用【酒】。<br>醉墨：开局将 5 张专属普通锦囊【笺】与 10 张【酒】洗入牌堆；锁定技，其他角色不能对你使用【笺】，且其他角色使用【酒】后的下一张非【酒】牌不能指定你为目标；锁定技，手牌上限 +（已损体力 + 「酒诗」标记数）；出牌阶段限一次可耗 2「酒诗」或弃 2 牌检索【笺】（无则摸 2 张【酒】）。<br>（衍生技）作笺：出牌阶段限两次，耗 1「烬」或 2「酒诗」视为使用无距且不可响应的【笺】，并可令其他目标本回合不能使用/打出手牌或所有技能失效；你使用【笺】时可同时执行「赋诗」与「讨逆」且分别指定目标，本回合每用过一张【酒】额外摸牌与火伤各 +1（至多 +2）。',
 						},
 
 						translate: {
@@ -1029,6 +1639,8 @@
 							xlcj_weiyan: '烬·魏延',
 							xlcj_zhugeliang: '烬·诸葛亮',
 							xlcj_liubei: '烬·刘备',
+							xlcj_caomao: '烬·曹髦',
+							xlcj_caozhi: '烬·曹植',
 
 							xlcj_jw_jinjue: '烬攫',
 							xlcj_jw_jinjue_info: '锁定技，每当你受到 1 点伤害、失去 1 点体力或体力上限每次发生变化时，你获得 1 个「烬」标记。当你本局游戏累计获得的「烬」标记数首次达到以下数值时，依次执行对应效果：2 个：摸三张牌；4 个：出牌阶段使用【杀】的次数上限 +1，且你每回合使用的第一张【杀】无距离限制；7 个：当前回合结束后，你立即执行一个额外的回合；9 个：你获得限定技【九伐】（任意角色的回合开始前，可视为对其连续使用至多 1+X 次无距离次数限制的【火杀】，每次后若有手牌弃置一张，X 为当前「烬」数）。',
@@ -1180,6 +1792,92 @@
 							xlcj_lb_longnu_info: '当你造成伤害时，你可以选择一项：1. 获得 1 个「烬」标记；2. 移去 1 个「烬」标记，令此伤害 +1。<br>限定技，当你处于濒死状态时，你可以弃置所有手牌（无手牌亦可），将体力值回复至体力上限并摸两张牌。',
 							xlcj_lb_longnu_dying: '龙怒·浴火',
 							xlcj_lb_longnu_dying_info: '限定技，当你处于濒死状态时，你可以弃置所有手牌（无手牌亦可），将体力值回复至体力上限并摸两张牌。',
+
+							xlcj_lie: '裂',
+							xlcj_lie_bg: '裂',
+							xlcj_lie_info: '烬·曹髦【孤锋】/【血辇】标记：烬·曹髦对其使用牌无视防具，且对其造成伤害时可移去此标记触发「裂甲」增伤或「逐锋」重置拔剑。',
+
+							xlcj_cm_jinjue: '烬攫',
+							xlcj_cm_jinjue_info: '锁定技，每当你受到 1 点伤害、失去 1 点体力或体力上限发生变化时，你获得 1 个「烬」标记。当你本局游戏累计获得的「烬」标记数首次达到以下数值时，依次触发对应效果：2 个：摸三张牌，且你对有「裂」标记的角色使用牌无距离限制；4 个：出牌阶段使用【杀】的次数上限 +1，且你对有「裂」标记的角色使用的【杀】和【决斗】不可被响应；7 个：当前角色的回合结束后，你立即执行一个额外的回合；9 个：获得技能【血辇】，回复 1 点体力并摸两张牌。<br>每轮限一次，当你处于濒死状态时，你可以移去 2 个「烬」标记，回复 1 点体力并摸一张牌。',
+							xlcj_cm_jinjue_save: '烬攫·燃续',
+							xlcj_cm_jinjue_save_info: '每轮限一次，当你处于濒死状态时，可以移去 2 个「烬」标记，回复 1 点体力并摸一张牌。',
+							xlcj_cm_mile2_mod: '烬攫·破距',
+							xlcj_cm_mile2_mod_info: '你对有「裂」标记的角色使用牌无距离限制。',
+							xlcj_cm_mile4_mod: '烬攫·极锋',
+							xlcj_cm_mile4_mod_info: '出牌阶段你使用【杀】的次数上限 +1。',
+							xlcj_cm_mile4_hit: '烬攫·强袭',
+							xlcj_cm_mile4_hit_info: '你对有「裂」标记的角色使用的【杀】和【决斗】不可被响应。',
+
+							xlcj_cm_gufeng: '孤锋',
+							xlcj_cm_gufeng_info: '破枷：判定阶段开始时，若你的判定区里有牌，你可以失去 1 点体力或移去 1 个「烬」标记，弃置你判定区里的所有牌并摸一张牌。<br>淬锋：出牌阶段限一次，你可以失去 1 点体力并摸三张牌，然后选择至多两名其他角色，令其获得「裂」标记（若其已有「裂」标记，改为令其横置并弃置其一张牌）。<br>拔剑：出牌阶段限一次，你可以移去 1 个「烬」标记或失去 1 点体力（每回合以此法失去体力限两次），选择一张手牌，若为红色则当作无距离和次数限制的【火杀】或【决斗】使用，若为黑色则当作无距离和次数限制的【雷杀】或【铁索连环】使用。<br>铁索：当你使用【铁索连环】指定其他角色为目标后，若其没有「裂」标记，令其获得「裂」标记。',
+							xlcj_cm_gufeng_pojia: '孤锋·破枷',
+							xlcj_cm_gufeng_pojia_info: '判定阶段开始时，若判定区里有牌，可失去 1 点体力或移去 1 个「烬」标记，弃置判定区所有牌并摸一张牌。',
+							xlcj_cm_gufeng_cuifeng: '淬锋',
+							xlcj_cm_gufeng_cuifeng_info: '出牌阶段限一次，失去 1 点体力并摸三张牌，然后选择至多两名其他角色，令其获得「裂」标记（已有「裂」则改为横置并弃置其一张牌）。',
+							xlcj_cm_gufeng_bajian: '拔剑',
+							xlcj_cm_gufeng_bajian_info: '出牌阶段限一次，移去 1 个「烬」标记或失去 1 点体力（每回合以此法失血限两次），选择一张手牌（血辇超频时免手牌），红色当作无距无次【火杀】或【决斗】、黑色当作无距无次【雷杀】或【铁索连环】使用。',
+							xlcj_cm_gufeng_tiesuo: '孤锋·铁索',
+							xlcj_cm_gufeng_tiesuo_info: '当你使用【铁索连环】指定其他角色为目标后，若其没有「裂」标记，令其获得「裂」标记。',
+
+							xlcj_cm_zhanque: '斩阙',
+							xlcj_cm_zhanque_info: '锁定技，你对有「裂」标记或已横置的角色使用牌无视防具。<br>当你对一名有「裂」标记的角色造成伤害时，你可以移去其「裂」标记并选择一项：1. 裂甲：令此伤害 +1（若其已横置或你本回合已发动过「逐锋」，改为 +2），然后若其存活，弃置其一张牌；2. 逐锋：摸一张牌，重置【孤锋】中「拔剑」本回合的已用次数（每回合至多以此法重置三次），然后你可以令一名其他角色横置，且若其没有「裂」标记，同时令其获得「裂」标记。<br>本回合你每累计移去 2 个「裂」标记，你回复 1 点体力。当你杀死一名角色后，你回复 1 点体力、摸两张牌，并同时重置【孤锋】中「淬锋」与「拔剑」本回合的已用次数。',
+							xlcj_cm_zhanque_after: '斩阙·裂甲',
+							xlcj_cm_zhanque_after_info: '触发「裂甲」造成伤害后若目标存活，弃置其一张牌。',
+							xlcj_cm_zhanque_unequip: '斩阙·破甲',
+							xlcj_cm_zhanque_unequip_info: '对有「裂」标记或已横置的角色使用牌时无视其防具。',
+							xlcj_cm_unequip_mark: '斩阙·碎防',
+							xlcj_cm_unequip_mark_info: '结算此牌时防具失效。',
+							xlcj_cm_zhanque_die: '斩阙·斩将',
+							xlcj_cm_zhanque_die_info: '杀死一名角色后，回复 1 点体力、摸两张牌，并同时重置【孤锋】中「淬锋」与「拔剑」本回合的已用次数。',
+
+							xlcj_cm_xuenian: '血辇',
+							xlcj_cm_xuenian_info: '出牌阶段限一次，你可以将体力失去至 1 点（若当前体力已为 1，改为移去 2 个「烬」标记）：1. 令所有其他角色获得「裂」标记；2. 立即重置【孤锋】中「淬锋」与「拔剑」本回合的已用次数；3. 本回合内，你发动「拔剑」无需转化手牌（直接视为使用【火杀】、【雷杀】、【决斗】或【铁索连环】），【斩阙】的「逐锋」重置次数上限失效，且你每移去一个「裂」标记便摸一张牌。<br>本回合结束时，若你本回合累计移去过至少 3 个「裂」标记或杀死过角色，你将体力回复至体力上限。',
+							xlcj_cm_xuenian_end: '血辇·凯旋',
+							xlcj_cm_xuenian_end_info: '血辇回合结束时，若本回合移去至少 3 个「裂」标记或杀死过角色，将体力回复至体力上限。',
+
+							xlcj_jiushi: '酒诗',
+							xlcj_jiushi_bg: '诗',
+							xlcj_jiushi_info: '烬·曹植专属标记：增加手牌上限；使用【杀】时可移去 1 个无距无次、移去 2 个无距无次且强中；提升【笺】「赋诗」摸牌数（至多 5）；并可用于【寻笺】与【作笺】。',
+
+							xlcj_cz_jinjue: '烬攫',
+							xlcj_cz_jinjue_info: '锁定技，每当你受到 1 点伤害、失去 1 点体力或体力上限发生变化时，你获得 1 个「烬」标记。当你本局游戏累计获得的「烬」标记数首次达到以下数值时，依次触发对应效果：2 个：摸三张牌，此后你的回合开始时随机获得一张基本牌；4 个：当你使用基本牌后你摸一张牌，且当你使用【酒】后，你本回合使用的下一张非【酒】牌无距离和次数限制；7 个：当前角色的回合结束后，你立即执行一个额外的回合；9 个：获得技能【作笺】，回复 1 点体力并摸两张牌。',
+							xlcj_cz_mile2_draw: '烬攫·得基',
+							xlcj_cz_mile2_draw_info: '你的回合开始时，随机获得一张基本牌。',
+							xlcj_cz_mile4_buff: '烬攫·畅饮',
+							xlcj_cz_mile4_buff_info: '当你使用基本牌后摸一张牌；当你使用【酒】后，你本回合使用的下一张非【酒】牌无距离和次数限制。',
+							xlcj_cz_mile4_next: '烬攫·乘兴',
+							xlcj_cz_mile4_next_info: '你本回合使用的下一张非【酒】牌无距离和次数限制。',
+
+							xlcj_cz_jiushi: '酒诗',
+							xlcj_cz_jiushi_info: '每轮开始时，你从牌堆或弃牌堆获得一张【酒】（无则生成一张）。你使用【酒】无次数限制；场上有角色使用【酒】后，你摸一张牌并获得 1 个「酒诗」标记。<br>以诗催锋：当你使用【杀】时，可移去 1 个「酒诗」标记令此【杀】无距离和次数限制，或移去 2 个「酒诗」标记令此【杀】无距离、次数限制且不可被响应。<br>醉卧续命：每轮限一次，当你处于濒死状态时，你可以视为使用一张【酒】。<br>自斟燃烬：每回合限一次，出牌阶段你可以失去 1 点体力、失去 1 点体力上限（须大于 1）或移去 1 个「烬」标记，视为使用一张【酒】。',
+							xlcj_cz_jiushi_round: '酒诗·赐酒',
+							xlcj_cz_jiushi_round_info: '每轮开始时，获得一张【酒】。',
+							xlcj_cz_jiushi_drink: '酒诗·成诗',
+							xlcj_cz_jiushi_drink_info: '场上有角色使用【酒】后，你摸一张牌并获得 1 个「酒诗」标记。',
+							xlcj_cz_jiushi_sha: '酒诗·催锋',
+							xlcj_cz_jiushi_sha_info: '使用【杀】时可移去 1 个「酒诗」无距无次，或移去 2 个「酒诗」无距无次且不可响应。',
+							xlcj_cz_jiushi_dying: '酒诗·醉卧',
+							xlcj_cz_jiushi_dying_info: '每轮限一次，濒死时可视为使用一张【酒】。',
+							xlcj_cz_jiushi_self: '自斟',
+							xlcj_cz_jiushi_self_info: '每回合限一次，出牌阶段失去 1 点体力、失去 1 点体力上限（须大于 1）或移去 1 个「烬」，视为使用一张【酒】。',
+
+							xlcj_cz_zuimo: '醉墨',
+							xlcj_cz_zuimo_info: '开局注牌：游戏开始时，你将 5 张专属普通锦囊牌【笺】与 10 张【酒】洗入牌堆。<br>墨护孤身：锁定技，其他角色不能对你使用【笺】；其他角色使用【酒】后，其本回合使用的下一张非【酒】牌不能指定你为目标。<br>才高八斗：锁定技，你的手牌上限 +X（X 为你已损失的体力值 +「酒诗」标记数）。<br>寻笺：出牌阶段限一次，你可以移去 2 个「酒诗」标记或弃置两张牌，从牌堆、弃牌堆或其他角色手牌中检索获得一张【笺】（若全场无【笺】，改为获得两张【酒】）。',
+							xlcj_cz_zuimo_init: '醉墨·注牌',
+							xlcj_cz_zuimo_init_info: '游戏开始时，将 5 张【笺】与 10 张【酒】洗入牌堆。',
+							xlcj_cz_zuimo_shield: '醉墨·墨护',
+							xlcj_cz_zuimo_shield_info: '其他角色使用【酒】后，其本回合下一张非【酒】牌不能指定你为目标。',
+							xlcj_cz_no_target: '墨护·禁指',
+							xlcj_cz_no_target_info: '本回合使用的下一张非【酒】牌不能指定烬·曹植为目标。',
+							xlcj_cz_zuimo_xunjian: '寻笺',
+							xlcj_cz_zuimo_xunjian_info: '出牌阶段限一次，移去 2 个「酒诗」或弃置两张牌，检索获得一张【笺】（无则获得两张【酒】）。',
+
+							xlcj_cz_zuojian: '作笺',
+							xlcj_cz_zuojian_info: '挥毫落纸：出牌阶段限两次，你可以移去 1 个「烬」标记或 2 个「酒诗」标记，视为使用一张无距离限制且不可被响应的【笺】，并可为其他角色目标额外附加一项效果至本回合结束：1. 本回合不能使用或打出手牌；2. 本回合所有技能失效（免疫封印的技能除外）。<br>七步绝章：锁定技，当你使用【笺】时，你可以同时执行「赋诗」与「讨逆」且分别指定目标，且本回合你每使用过一张【酒】，此【笺】的摸牌数与「讨逆」伤害均额外 +1（至多各 +2）。',
+							xlcj_cz_zuojian_hit: '作笺·强袭',
+							xlcj_cz_zuojian_hit_info: '通过【作笺】视为使用的【笺】不可被响应。',
+							xlcj_cz_ban_hand: '作笺·封手',
+							xlcj_cz_ban_hand_info: '本回合不能使用或打出手牌。',
 						},
 
 						dynamicTranslate: {
@@ -1228,6 +1926,48 @@
 									[7, '当前回合结束后立即执行一个额外回合', '额外回合'],
 									[9, '获得技能【龙怒】并立即插入一个额外回合', '龙怒+额外回合'],
 								]);
+							},
+							xlcj_cm_jinjue: function (player) {
+								var base = '锁定技，每当你受到 1 点伤害、失去 1 点体力或体力上限发生变化时，你获得 1 个「烬」标记（每轮限一次，濒死时可移去 2 个「烬」回 1 血摸 1 牌）。当你本局游戏累计获得的「烬」标记数首次达到以下数值时，依次执行对应效果：';
+								return game.xlcjFormatJinjueDesc(base, player, [
+									[2, '摸三张牌，对「裂」目标使用牌无距离限制', '摸3/对裂无距'],
+									[4, '出杀上限 +1，对「裂」目标的杀与决斗不可响应', '杀+1/对裂强中'],
+									[7, '当前回合结束后立即执行一个额外回合', '额外回合'],
+									[9, '获得技能【血辇】，回复 1 点体力并摸两张牌', '血辇+回1摸2'],
+								]);
+							},
+							xlcj_cm_gufeng: function (player) {
+								var base = '破枷：判定阶段有牌可失1血或耗1「烬」弃判定区所有牌并摸一牌。淬锋：出牌阶段限一次，失1血摸三牌并令至多两名其他角色获「裂」（已有则横置并弃一牌）。拔剑：出牌阶段限一次，耗1「烬」或失1血（每回合失血限两次）将红牌当【火杀】/【决斗】、黑牌当【雷杀】/【铁索连环】无距无次使用。铁索：你使用【铁索连环】指定其他角色后若其无「裂」则令其获「裂」。';
+								if (!player) return base;
+								var ph = _status && _status.currentPhase;
+								var pu = (_status && _status.event && typeof _status.event.getParent == 'function') ? _status.event.getParent('phaseUse') : null;
+								var inXn = ph && player.storage && player.storage.xlcj_cm_xn_phase === ph;
+								var st = player.storage && player.storage.xlcj_cm_gf_stat;
+								var zq = player.storage && player.storage.xlcj_cm_zq_stat;
+								var cfLeft = (st && pu && st.phase === pu) ? Math.max(0, 1 - st.cuifengUsed) : 1;
+								var bjLeft = (st && pu && st.phase === pu) ? Math.max(0, 1 - st.bajianUsed) : 1;
+								var hpLeft = (zq && ph && zq.phase === ph) ? Math.max(0, 2 - (zq.bloodBajianCount || 0)) : 2;
+								var zfCnt = (zq && ph && zq.phase === ph) ? zq.zhufengCount : 0;
+								var lrCnt = (zq && ph && zq.phase === ph) ? zq.lieRemoved : 0;
+								var tag = inXn ? '<span style="color:#ffd27d">【血辇超频中：拔剑免手牌 · 逐锋无限 · 破裂摸1】</span><br>' : '';
+								return tag + base + '<br><span style="color:#ff9966">本阶段剩余：淬锋 ' + cfLeft + ' 次｜拔剑 ' + bjLeft + ' 次｜血刃失血剩 ' + hpLeft + ' 次｜逐锋 ' + zfCnt + ' 次｜破裂 ' + lrCnt + ' 次</span>';
+							},
+							xlcj_cz_jinjue: function (player) {
+								var base = '锁定技，每当你受到 1 点伤害、失去 1 点体力或体力上限发生变化时，你获得 1 个「烬」标记。当你本局游戏累计获得的「烬」标记数首次达到以下数值时，依次执行对应效果：';
+								return game.xlcjFormatJinjueDesc(base, player, [
+									[2, '摸三张牌，回合开始随机获得一张基本牌', '摸3/回合获基本'],
+									[4, '用基本牌摸一牌，用酒后下张非酒牌无距无次', '基本摸1/酒后无距无次'],
+									[7, '当前回合结束后立即执行一个额外回合', '额外回合'],
+									[9, '获得技能【作笺】，回复 1 点体力并摸两张牌', '作笺+回1摸2'],
+								]);
+							},
+							xlcj_cz_jiushi: function (player) {
+								var base = '每轮开始获得一张【酒】；用【酒】无次数限制，场上有角色用【酒】后你摸一牌并获 1「酒诗」。使用【杀】可耗 1「酒诗」无距无次、耗 2「酒诗」兼强中；每轮限一次濒死视为用【酒】；每回合限一次可失血/失上限/耗烬视为用【酒】。';
+								if (!player) return base;
+								var js = player.countMark('xlcj_jiushi');
+								var jiuUsed = game.xlcjGetCzJiuUsed(player);
+								var handBonus = player.getDamagedHp() + js;
+								return base + '<br><span style="color:#7dd3fc">当前「酒诗」：' + js + ' 个｜本回合已用【酒】：' + jiuUsed + ' 张｜【醉墨】手牌上限 +' + handBonus + '</span>';
 							},
 						},
 
@@ -3645,9 +4385,1521 @@
 									},
 								},
 							},
+
+							// =================================================================
+							// 烬·曹髦（xlcj_caomao）全套技能（全原创高联动极致爆发）
+							// =================================================================
+
+							// ── 标记壳：「裂」标记（破防、无距、强中、破裂二选一联动锚点） ──
+							xlcj_lie: {
+								intro: {
+									name: '裂',
+									markcount: function (storage, player) {
+										return player ? player.countMark('xlcj_lie') : 0;
+									},
+									content: function () {
+										return '烬·曹髦对其使用牌无视防具；累计 2/4「烬」后对其无距离限制且【杀】/【决斗】不可响应；受烬·曹髦伤害时可被移去触发「裂甲」或「逐锋」。';
+									},
+								},
+							},
+
+							// ── 曹髦·烬攫：锁定技，受伤害/失体力/上限变化得「烬」并触发 2/4/7/9 档；每轮限一次濒死耗 2 烬回 1 血摸 1 牌 ──
+							xlcj_cm_jinjue: {
+								audio: 'ext:星落成烬:3',
+								group: ['xlcj_cm_jinjue_save'],
+								locked: true,
+								forced: true,
+								direct: true,
+								trigger: { player: ['damageEnd', 'loseHpEnd', 'loseMaxHpEnd', 'gainMaxHpEnd'] },
+								filter: function (event, player) {
+									return player.isIn() && (event.num || 0) > 0;
+								},
+								content: function () {
+									'step 0'
+									var tn = trigger.name;
+									var gainNum = (tn == 'loseMaxHp' || tn == 'gainMaxHp') ? 1 : (trigger.num || 0);
+									game.trySkillAudio('xlcj_cm_jinjue', player, true);
+									game.xlcjApplyJin(player, gainNum, 'cm');
+								},
+							},
+
+							// 烬攫·燃续：每轮限一次，濒死时可移去 2 个「烬」标记，回复 1 点体力并摸一张牌
+							xlcj_cm_jinjue_save: {
+								audio: 'xlcj_cm_jinjue',
+								sub: true,
+								charlotte: true,
+								roundUsable: 1,
+								forced: false,
+								trigger: { player: 'dying' },
+								prompt2: '移去 2 个「烬」标记，回复 1 点体力并摸一张牌（每轮限一次）',
+								filter: function (event, player) {
+									return player.isIn() && player.hp <= 0 && player.countMark('xlcj_jin') >= 2;
+								},
+								check: function () {
+									return true;
+								},
+								content: function () {
+									'step 0'
+									player.removeMark('xlcj_jin', 2, false);
+									if (game.xlcjUi) game.xlcjUi.syncPlayer(player);
+									if (game.xlcjVfx) game.xlcjVfx.milestone(player, '烬攫 · 燃烬续命', '移去 2 个「烬」 · 回复 1 点体力并摸一张牌');
+									player.recover(1);
+									'step 1'
+									if (player.isIn()) {
+										player.draw(1);
+									}
+								},
+								ai: {
+									save: true,
+									result: {
+										player: 5,
+									},
+								},
+							},
+
+							// 2 烬衍生 mod：对有「裂」标记的角色使用牌无距离限制（动态挂载，不进武将 [3]）
+							xlcj_cm_mile2_mod: {
+								sub: true,
+								charlotte: true,
+								mod: {
+									targetInRange: function (card, player, target) {
+										if (target && target.hasMark('xlcj_lie')) return true;
+									},
+								},
+							},
+
+							// 4 烬衍生 mod：出牌阶段使用【杀】次数上限 +1（动态挂载，不进武将 [3]）
+							xlcj_cm_mile4_mod: {
+								sub: true,
+								charlotte: true,
+								mod: {
+									cardUsable: function (card, player, num) {
+										if (typeof num != 'number') return num;
+										if ((card.viewAs || card.name) == 'sha') return num + 1;
+										return num;
+									},
+								},
+							},
+
+							// 4 烬衍生：对有「裂」标记的角色使用的【杀】和【决斗】不可被响应（动态挂载）
+							xlcj_cm_mile4_hit: {
+								sub: true,
+								charlotte: true,
+								forced: true,
+								popup: false,
+								trigger: { player: 'useCardToPlayered' },
+								filter: function (event, player) {
+									if (!player.isIn() || !event.card || !event.target) return false;
+									if (!event.target.hasMark('xlcj_lie')) return false;
+									var cn = event.card.viewAs || event.card.name;
+									return cn == 'sha' || cn == 'juedou';
+								},
+								content: function () {
+									'step 0'
+									var parentUse = trigger.getParent();
+									if (parentUse && parentUse.directHit) {
+										parentUse.directHit.add(trigger.target);
+									}
+									game.log(player, '触发【烬攫】（4「烬」），对', trigger.target, '使用的', trigger.card, '不可被响应');
+								},
+							},
+
+							// ── 曹髦·孤锋：破枷（清判定区）+ 淬锋（独立按钮：失血摸3挂裂）+ 拔剑（独立按钮：耗烬分色转杀/决斗/铁索，铁索挂裂） ──
+							xlcj_cm_gufeng: {
+								audio: 'ext:星落成烬:2',
+								group: ['xlcj_cm_gufeng_pojia', 'xlcj_cm_gufeng_cuifeng', 'xlcj_cm_gufeng_bajian', 'xlcj_cm_gufeng_tiesuo'],
+								mod: {
+									targetInRange: function (card) {
+										if (card && card.storage && card.storage.xlcj_cm_bajian_free) return true;
+									},
+									cardUsable: function (card, player, num) {
+										if (card && card.storage && card.storage.xlcj_cm_bajian_free) return Infinity;
+										if (typeof num != 'number') return num;
+										return num;
+									},
+								},
+							},
+
+							// 孤锋·淬锋（独立出牌阶段按钮）：失 1 血摸 3 牌，令至多两名其他角色获「裂」（已有则横置并弃 1 牌）
+							xlcj_cm_gufeng_cuifeng: {
+								audio: 'ext:星落成烬:1',
+								sub: true,
+								enable: 'phaseUse',
+								filter: function (event, player) {
+									if (!player.isIn()) return false;
+									var phaseUse = event.name == 'phaseUse' ? event : event.getParent('phaseUse');
+									if (!phaseUse) return false;
+									var st = player.storage.xlcj_cm_gf_stat;
+									var cfUsed = (st && st.phase === phaseUse) ? st.cuifengUsed : 0;
+									return cfUsed < 1;
+								},
+								content: function () {
+									'step 0'
+									var phaseUse = event.getParent('phaseUse');
+									var stCf = game.xlcjEnsureCmGfStat(player, phaseUse);
+									stCf.cuifengUsed += 1;
+									player.loseHp(1);
+									'step 1'
+									if (!player.isIn()) {
+										event.finish();
+										return;
+									}
+									player.draw(3);
+									'step 2'
+									if (!player.isIn()) {
+										event.finish();
+										return;
+									}
+									var hasOther = game.hasPlayer(function (t) { return t != player && t.isIn(); });
+									if (!hasOther) {
+										event.finish();
+										return;
+									}
+									player.chooseTarget('孤锋·淬锋：选择至多两名其他角色，令其获得「裂」（已有「裂」改为横置并弃置其一张牌）', [1, 2], function (card, pl, target) {
+										return target != pl && target.isIn();
+									}).set('ai', function (target) {
+										return -get.attitude(_status.event.player, target) + (target.hasMark('xlcj_lie') ? 0.5 : 1.5);
+									});
+									'step 3'
+									if (!result || !result.bool || !result.targets || !result.targets.length) {
+										event.finish();
+										return;
+									}
+									event.cmCfTargets = result.targets.slice(0);
+									event.cmCfIdx = 0;
+									'step 4'
+									if (!event.cmCfTargets || event.cmCfIdx >= event.cmCfTargets.length) {
+										event.finish();
+										return;
+									}
+									var tgt = event.cmCfTargets[event.cmCfIdx];
+									event.cmCfIdx += 1;
+									if (tgt && tgt.isIn()) {
+										player.line(tgt, 'fire');
+										if (tgt.hasMark('xlcj_lie')) {
+											if (!tgt.isLinked()) tgt.link(true);
+											if (game.xlcjVfx) game.xlcjVfx.strike(player, tgt, 'fire');
+											if (tgt.countCards('he') > 0) {
+												player.discardPlayerCard(tgt, 'he', true, '孤锋·淬锋：该角色已有「裂」，弃置其一张牌');
+											}
+										} else {
+											if (!tgt.hasSkill('xlcj_lie')) tgt.addSkill('xlcj_lie');
+											tgt.addMark('xlcj_lie', 1, false);
+											if (game.xlcjVfx) game.xlcjVfx.seal(tgt, '裂', 'gold');
+											game.log(player, '令', tgt, '获得了', '#y【裂】', '标记');
+										}
+									}
+									if (event.cmCfIdx < event.cmCfTargets.length) {
+										event.goto(4);
+									}
+								},
+								ai: {
+									order: 9.5,
+									result: {
+										player: function (player) {
+											var hasLie = game.hasPlayer(function (t) { return t != player && t.isIn() && t.hasMark('xlcj_lie'); });
+											if (!hasLie || player.hp > 2) return 2;
+											return 0.5;
+										},
+									},
+								},
+							},
+
+							// 孤锋·拔剑（独立出牌阶段按钮）：耗 1「烬」或失 1 血（每回合失血限 2 次）分色转化（血辇免手牌），通过 oncard 在出牌瞬间结算费用与计次
+							xlcj_cm_gufeng_bajian: {
+								audio: 'ext:星落成烬:1',
+								sub: true,
+								enable: 'phaseUse',
+								filter: function (event, player) {
+									if (!player.isIn()) return false;
+									var phaseUse = event.name == 'phaseUse' ? event : event.getParent('phaseUse');
+									if (!phaseUse) return false;
+									var ph = event.getParent('phase');
+									var st = player.storage.xlcj_cm_gf_stat;
+									var bjUsed = (st && st.phase === phaseUse) ? st.bajianUsed : 0;
+									return bjUsed < 1 && game.xlcjCanCmBajian(player, ph);
+								},
+								content: function () {
+									'step 0'
+									var phaseUse = event.getParent('phaseUse');
+									var ph = event.getParent('phase');
+									game.xlcjEnsureCmGfStat(player, phaseUse);
+									var zq = game.xlcjEnsureCmZqStat(player, ph);
+									event.cmInXn = Boolean(ph && player.storage.xlcj_cm_xn_phase === ph);
+									var canJin = player.countMark('xlcj_jin') >= 1;
+									var hpLeft = Math.max(0, 2 - (zq.bloodBajianCount || 0));
+									var canHp = player.hp > 0 && hpLeft > 0;
+									if (!canJin && !canHp) {
+										event.finish();
+										return;
+									}
+									if (canJin && canHp) {
+										var hpOpt = '失去1点体力（血刃·本回合剩' + hpLeft + '次）';
+										event.cmHpOpt = hpOpt;
+										player.chooseControl(['移去1个「烬」', hpOpt, 'cancel2'])
+											.set('prompt', '孤锋·拔剑：选择发动代价')
+											.set('ai', function () {
+												var p = _status.event.player;
+												var cs = _status.event.controls;
+												if (p.hp >= 3) return cs[1];
+												return cs[0];
+											});
+									} else {
+										event.cmAutoCost = canJin ? 'jin' : 'hp';
+									}
+									'step 1'
+									if (event.cmAutoCost) {
+										event.cmBjCost = event.cmAutoCost;
+									} else {
+										if (!result || !result.control || result.control == 'cancel2') {
+											event.finish();
+											return;
+										}
+										event.cmBjCost = (result.control == event.cmHpOpt) ? 'hp' : 'jin';
+									}
+									if (event.cmInXn) {
+										var allList = game.xlcjGetCmBajianCards(player, 'all');
+										if (!allList.length) {
+											event.finish();
+											return;
+										}
+										player.chooseButton(['孤锋·拔剑（血辇超频）：选择视为使用的牌（无需手牌）', [allList, 'vcard']], false).set('ai', function (button) {
+											var nm = button.link[2];
+											if (nm == 'sha') return 6;
+											if (nm == 'juedou') return 5;
+											return 3;
+										});
+									} else {
+										player.chooseCard('h', 1, false, '孤锋·拔剑：选择一张手牌（红→火杀/决斗，黑→雷杀/铁索连环）', function (card) {
+											var pl = _status.event.player;
+											var col = get.color(card, pl);
+											if (col != 'red' && col != 'black') return false;
+											return game.xlcjGetCmBajianCards(pl, col).length > 0;
+										}).set('ai', function (card) {
+											return 6 - get.value(card);
+										});
+									}
+									'step 2'
+									if (event.cmInXn) {
+										if (!result || !result.bool || !result.links || !result.links.length) {
+											event.finish();
+											return;
+										}
+										var lk = result.links[0];
+										event.cmVcard = { name: lk[2], isCard: true, storage: { xlcj_cm_bajian_free: true, xlcj_cm_bajian_cost: event.cmBjCost } };
+										if (lk[3]) event.cmVcard.nature = lk[3];
+										player.chooseUseTarget(event.cmVcard, false, 'nodistance')
+											.set('addCount', false)
+											.set('oncard', function (card, pl) {
+												game.xlcjPayCmBajian(pl, card);
+											});
+									} else {
+										if (!result || !result.bool || !result.cards || !result.cards.length) {
+											event.finish();
+											return;
+										}
+										event.cmRealCards = result.cards.slice(0);
+										var cCol = get.color(event.cmRealCards[0], player);
+										var cList = game.xlcjGetCmBajianCards(player, cCol);
+										if (!cList.length) {
+											event.finish();
+											return;
+										}
+										player.chooseButton(['孤锋·拔剑：选择转化使用的牌', [cList, 'vcard']], false).set('ai', function (button) {
+											var nm = button.link[2];
+											if (nm == 'sha') return 6;
+											if (nm == 'juedou') return 5;
+											return 3;
+										});
+									}
+									'step 3'
+									if (event.cmInXn) {
+										event.finish();
+										return;
+									}
+									if (!result || !result.bool || !result.links || !result.links.length) {
+										event.finish();
+										return;
+									}
+									var lk2 = result.links[0];
+									event.cmVcard = { name: lk2[2], isCard: true, storage: { xlcj_cm_bajian_free: true, xlcj_cm_bajian_cost: event.cmBjCost } };
+									if (lk2[3]) event.cmVcard.nature = lk2[3];
+									player.chooseUseTarget(event.cmVcard, event.cmRealCards, false, 'nodistance')
+										.set('addCount', false)
+										.set('oncard', function (card, pl) {
+											game.xlcjPayCmBajian(pl, card);
+										});
+								},
+								ai: {
+									order: 8.5,
+									result: {
+										player: 1,
+									},
+								},
+							},
+
+							// 孤锋·铁索挂裂：使用任意【铁索连环】（含手牌实体与拔剑转化）指定其他角色为目标后，若其没有「裂」，令其获得「裂」
+							xlcj_cm_gufeng_tiesuo: {
+								sub: true,
+								charlotte: true,
+								forced: true,
+								popup: false,
+								trigger: { player: 'useCardToPlayered' },
+								filter: function (event, player) {
+									if (!player.isIn() || !event.card || !event.target || event.target == player || !event.target.isIn()) return false;
+									if (event.target.hasMark('xlcj_lie')) return false;
+									var cn = event.card.viewAs || event.card.name;
+									return cn == 'tiesuo';
+								},
+								content: function () {
+									'step 0'
+									var t = trigger.target;
+									if (t && t.isIn() && !t.hasMark('xlcj_lie')) {
+										if (!t.hasSkill('xlcj_lie')) t.addSkill('xlcj_lie');
+										t.addMark('xlcj_lie', 1, false);
+										if (game.xlcjVfx) game.xlcjVfx.seal(t, '裂', 'gold');
+										game.log(player, '触发【孤锋】，令', t, '获得了', '#y【裂】', '标记');
+									}
+								},
+							},
+
+							// 孤锋·破枷：判定阶段开始时有牌，可失1血或移去1「烬」清判定区并摸1牌
+							xlcj_cm_gufeng_pojia: {
+								audio: 'ext:星落成烬:1',
+								sub: true,
+								charlotte: true,
+								direct: true,
+								trigger: { player: 'phaseJudgeBegin' },
+								filter: function (event, player) {
+									return player.isIn() && player.countCards('j') > 0;
+								},
+								content: function () {
+									'step 0'
+									var opts = ['失去1点体力'];
+									if (player.countMark('xlcj_jin') >= 1) opts.push('移去1个「烬」');
+									opts.push('cancel2');
+									player.chooseControl(opts).set('prompt', '孤锋·破枷：弃置判定区所有牌并摸一张牌').set('ai', function () {
+										var p = _status.event.player;
+										var cs = _status.event.controls;
+										if (p.hp <= 1 && cs.contains('移去1个「烬」')) return '移去1个「烬」';
+										return '失去1点体力';
+									});
+									'step 1'
+									if (!result || !result.control || result.control == 'cancel2') {
+										event.finish();
+										return;
+									}
+									player.logSkill('xlcj_cm_gufeng_pojia');
+									if (result.control == '移去1个「烬」') {
+										player.removeMark('xlcj_jin', 1, false);
+										if (game.xlcjUi) game.xlcjUi.syncPlayer(player);
+									} else {
+										player.loseHp(1);
+									}
+									'step 2'
+									if (!player.isIn()) {
+										event.finish();
+										return;
+									}
+									var jcards = player.getCards('j');
+									if (jcards && jcards.length) {
+										player.discard(jcards);
+									}
+									if (game.xlcjVfx) game.xlcjVfx.seal(player, '破', 'gold');
+									player.draw(1);
+								},
+							},
+
+							// ── 曹髦·斩阙：对「裂」或横置无视防具 + 破裂二选一（裂甲/逐锋） + 击杀回血摸牌双重置 ──
+							xlcj_cm_zhanque: {
+								audio: 'ext:星落成烬:2',
+								direct: true,
+								group: ['xlcj_cm_zhanque_unequip', 'xlcj_cm_zhanque_after', 'xlcj_cm_zhanque_die'],
+								trigger: { source: 'damageBegin1' },
+								filter: function (event, player) {
+									return player.isIn() && (event.num || 0) > 0 && event.player && event.player.isIn() && event.player.hasMark('xlcj_lie');
+								},
+								content: function () {
+									'step 0'
+									var ph = trigger.getParent('phase') || _status.currentPhase || 'global';
+									var zq = game.xlcjEnsureCmZqStat(player, ph);
+									var inXn = Boolean(ph && player.storage.xlcj_cm_xn_phase === ph);
+									event.cmZqPhase = ph;
+									event.cmZqInXn = inXn;
+									var bonus = (trigger.player.isLinked() || zq.zhufengCount > 0) ? 2 : 1;
+									event.cmLiejiaBonus = bonus;
+									var opts = ['裂甲（伤害+' + bonus + '，存活再弃1牌）'];
+									if (inXn || zq.zhufengCount < 3) {
+										opts.push('逐锋（摸1牌+重置拔剑+可横置1人并传「裂」）');
+									}
+									opts.push('cancel2');
+									player.chooseControl(opts)
+										.set('prompt', '斩阙：移去' + get.translation(trigger.player) + '的「裂」标记并选择一项')
+										.set('cmTargetHp', trigger.player.hp)
+										.set('cmTotalDmg', (trigger.num || 1) + bonus)
+										.set('ai', function () {
+											var p = _status.event.player;
+											var cs = _status.event.controls;
+											if (_status.event.cmTotalDmg >= _status.event.cmTargetHp) return cs[0];
+											for (var i = 0; i < cs.length; i++) {
+												if (cs[i].indexOf('逐锋') === 0 && (p.countMark('xlcj_jin') >= 1 || p.hp >= 3)) return cs[i];
+											}
+											return cs[0];
+										});
+									'step 1'
+									if (!result || !result.control || result.control == 'cancel2') {
+										event.finish();
+										return;
+									}
+									player.logSkill('xlcj_cm_zhanque', trigger.player);
+									trigger.player.removeMark('xlcj_lie', 1, false);
+									var zq2 = game.xlcjEnsureCmZqStat(player, event.cmZqPhase);
+									zq2.lieRemoved += 1;
+									if (event.cmZqInXn && player.isIn()) {
+										player.draw(1);
+									}
+									if (zq2.lieRemoved % 2 === 0 && player.isIn() && player.isDamaged()) {
+										player.recover(1);
+										game.log(player, '触发【斩阙】（本回合累计移去 ', zq2.lieRemoved, ' 个「裂」），回复 1 点体力');
+									}
+									if (result.control.indexOf('裂甲') === 0) {
+										event.cmZqChoice = 'liejia';
+										trigger.num += event.cmLiejiaBonus;
+										trigger._xlcj_cm_liejia_src = player;
+										if (game.xlcjVfx) game.xlcjVfx.strike(player, trigger.player, 'fire');
+										game.log(player, '发动【斩阙·裂甲】，移去', trigger.player, '的「裂」，此伤害 +', event.cmLiejiaBonus);
+									} else {
+										event.cmZqChoice = 'zhufeng';
+										zq2.zhufengCount += 1;
+										var zfPu = trigger.getParent('phaseUse');
+										if (zfPu) {
+											game.xlcjEnsureCmGfStat(player, zfPu).bajianUsed = 0;
+										} else if (player.storage.xlcj_cm_gf_stat) {
+											player.storage.xlcj_cm_gf_stat.bajianUsed = 0;
+										}
+										if (game.xlcjVfx) game.xlcjVfx.emberBurst(player, 2);
+										game.log(player, '发动【斩阙·逐锋】，摸一张牌并重置了【孤锋·拔剑】的已用次数');
+										player.draw(1);
+									}
+									'step 2'
+									if (event.cmZqChoice != 'zhufeng' || !player.isIn()) {
+										event.finish();
+										return;
+									}
+									var canPass = game.hasPlayer(function (t) {
+										return t != player && t.isIn() && (!t.isLinked() || !t.hasMark('xlcj_lie'));
+									});
+									if (!canPass) {
+										event.finish();
+										return;
+									}
+									player.chooseTarget('斩阙·逐锋：你可以令一名其他角色横置并获得「裂」标记', false, function (card, pl, target) {
+										return target != pl && target.isIn() && (!target.isLinked() || !target.hasMark('xlcj_lie'));
+									}).set('ai', function (target) {
+										var att = -get.attitude(_status.event.player, target);
+										if (att <= 0) return att;
+										return att + (!target.hasMark('xlcj_lie') ? 2.5 : 0) + (!target.isLinked() ? 1.5 : 0);
+									});
+									'step 3'
+									if (result && result.bool && result.targets && result.targets.length) {
+										var lt = result.targets[0];
+										if (lt && lt.isIn()) {
+											player.line(lt, 'thunder');
+											if (!lt.isLinked()) {
+												lt.link(true);
+												if (game.xlcjVfx) game.xlcjVfx.strike(player, lt, 'thunder');
+											}
+											if (!lt.hasMark('xlcj_lie')) {
+												if (!lt.hasSkill('xlcj_lie')) lt.addSkill('xlcj_lie');
+												lt.addMark('xlcj_lie', 1, false);
+												if (game.xlcjVfx) game.xlcjVfx.seal(lt, '裂', 'gold');
+												game.log(player, '通过【斩阙·逐锋】令', lt, '获得了', '#y【裂】', '标记');
+											}
+										}
+									}
+								},
+							},
+
+							// 斩阙·裂甲结算后弃牌：伤害结算完若目标仍存活，弃置其一张牌
+							xlcj_cm_zhanque_after: {
+								sub: true,
+								charlotte: true,
+								forced: true,
+								popup: false,
+								trigger: { source: 'damageSource' },
+								filter: function (event, player) {
+									return event._xlcj_cm_liejia_src === player && player.isIn() && event.player && event.player.isIn() && event.player.countCards('he') > 0;
+								},
+								content: function () {
+									'step 0'
+									player.discardPlayerCard(trigger.player, 'he', true, '斩阙·裂甲：弃置其一张牌');
+								},
+							},
+
+							// 斩阙·破甲：对有「裂」或已横置的目标使用牌无视防具
+							xlcj_cm_zhanque_unequip: {
+								sub: true,
+								charlotte: true,
+								forced: true,
+								popup: false,
+								trigger: { player: 'useCardToPlayered' },
+								filter: function (event, player) {
+									if (!player.isIn() || !event.card || !event.target || !event.target.isIn()) return false;
+									return event.target.hasMark('xlcj_lie') || event.target.isLinked();
+								},
+								content: function () {
+									'step 0'
+									var t = trigger.target;
+									if (!t.storage.xlcj_cm_unequip_cards) t.storage.xlcj_cm_unequip_cards = [];
+									t.storage.xlcj_cm_unequip_cards.add(trigger.card);
+									if (!t.hasSkill('xlcj_cm_unequip_mark')) t.addSkill('xlcj_cm_unequip_mark');
+								},
+							},
+
+							xlcj_cm_unequip_mark: {
+								sub: true,
+								charlotte: true,
+								forced: true,
+								popup: false,
+								silent: true,
+								trigger: { global: 'useCardAfter' },
+								filter: function (event, player) {
+									return Boolean(player.storage.xlcj_cm_unequip_cards && player.storage.xlcj_cm_unequip_cards.contains(event.card));
+								},
+								content: function () {
+									'step 0'
+									if (player.storage.xlcj_cm_unequip_cards) {
+										player.storage.xlcj_cm_unequip_cards.remove(trigger.card);
+										if (!player.storage.xlcj_cm_unequip_cards.length) {
+											delete player.storage.xlcj_cm_unequip_cards;
+											player.removeSkill('xlcj_cm_unequip_mark');
+										}
+									}
+								},
+								ai: {
+									unequip2: true,
+								},
+							},
+
+							// 斩阙·斩将：杀死角色后回1血摸2牌并双重置淬锋与拔剑
+							xlcj_cm_zhanque_die: {
+								audio: 'ext:星落成烬:1',
+								sub: true,
+								charlotte: true,
+								forced: true,
+								trigger: { global: 'dieAfter' },
+								filter: function (event, player) {
+									return player.isIn() && event.source === player;
+								},
+								content: function () {
+									'step 0'
+									var ph = trigger.getParent('phase') || _status.currentPhase;
+									if (ph) player.storage.xlcj_cm_kill_phase = ph;
+									var diePu = trigger.getParent('phaseUse');
+									if (diePu) {
+										var dieSt = game.xlcjEnsureCmGfStat(player, diePu);
+										dieSt.cuifengUsed = 0;
+										dieSt.bajianUsed = 0;
+									} else if (player.storage.xlcj_cm_gf_stat) {
+										player.storage.xlcj_cm_gf_stat.cuifengUsed = 0;
+										player.storage.xlcj_cm_gf_stat.bajianUsed = 0;
+									}
+									if (game.xlcjVfx) game.xlcjVfx.milestone(player, '斩阙 · 斩将重置', '回复1点体力 · 摸两张牌 · 重置淬锋与拔剑');
+									if (player.hp < player.maxHp) {
+										player.recover(1);
+									}
+									'step 1'
+									if (player.isIn()) {
+										player.draw(2);
+									}
+								},
+							},
+
+							// ── 曹髦·血辇（9 烬衍生技，不进初始 [3]）：压血至1全场挂裂+双重置+本回合免手牌拔剑/逐锋无限/破裂摸1 ──
+							xlcj_cm_xuenian: {
+								audio: 'ext:星落成烬:2',
+								enable: 'phaseUse',
+								usable: 1,
+								group: ['xlcj_cm_xuenian_end'],
+								filter: function (event, player) {
+									if (!player.isIn()) return false;
+									return player.hp > 1 || player.countMark('xlcj_jin') >= 2;
+								},
+								content: function () {
+									'step 0'
+									event.cmXnPhase = event.getParent('phase');
+									event.cmXnPhaseUse = event.getParent('phaseUse');
+									if (player.hp > 1) {
+										player.loseHp(player.hp - 1);
+									} else {
+										player.removeMark('xlcj_jin', 2, false);
+										if (game.xlcjUi) game.xlcjUi.syncPlayer(player);
+									}
+									'step 1'
+									if (!player.isIn()) {
+										event.finish();
+										return;
+									}
+									var others = game.filterPlayer(function (t) { return t != player && t.isIn(); });
+									for (var i = 0; i < others.length; i++) {
+										var ot = others[i];
+										if (!ot.hasSkill('xlcj_lie')) ot.addSkill('xlcj_lie');
+										if (!ot.hasMark('xlcj_lie')) ot.addMark('xlcj_lie', 1, false);
+										player.line(ot, 'fire');
+									}
+									var st = game.xlcjEnsureCmGfStat(player, event.cmXnPhaseUse);
+									st.cuifengUsed = 0;
+									st.bajianUsed = 0;
+									player.storage.xlcj_cm_xn_phase = event.cmXnPhase;
+									if (game.xlcjVfx) {
+										game.xlcjVfx.starfall(player, '血辇登途', '全场挂「裂」 · 拔剑免手牌 · 逐锋无限 · 破裂摸牌');
+										game.xlcjVfx.setAura(player, 'rage');
+									}
+									game.log(player, '发动【血辇】，令所有其他角色获得「裂」，重置【孤锋】并开启血辇超频');
+								},
+								ai: {
+									order: 10,
+									result: {
+										player: function (player) {
+											var enemies = game.countPlayer(function (t) {
+												return t != player && t.isIn() && get.attitude(player, t) < 0;
+											});
+											return enemies >= 2 ? 2 : 1;
+										},
+									},
+								},
+							},
+
+							// 血辇·凯旋：回合结束若本回合累计移去至少 3 个「裂」或杀死过角色，将体力回复至体力上限
+							xlcj_cm_xuenian_end: {
+								audio: 'ext:星落成烬:1',
+								sub: true,
+								charlotte: true,
+								forced: true,
+								trigger: { player: 'phaseEnd' },
+								filter: function (event, player) {
+									if (!player.isIn() || player.hp >= player.maxHp) return false;
+									var ph = event.getParent('phase');
+									if (!ph || player.storage.xlcj_cm_xn_phase !== ph) return false;
+									var zq = player.storage.xlcj_cm_zq_stat;
+									var lieCnt = (zq && zq.phase === ph) ? zq.lieRemoved : 0;
+									var killed = (player.storage.xlcj_cm_kill_phase === ph);
+									return lieCnt >= 3 || killed;
+								},
+								content: function () {
+									'step 0'
+									if (game.xlcjVfx) game.xlcjVfx.milestone(player, '血辇 · 凯旋回满', '本回合破阵有成 · 体力回复至体力上限');
+									player.recover(player.maxHp - player.hp);
+								},
+							},
+
+							// =================================================================
+							// 烬·曹植（xlcj_caozhi）全套技能（1/5 血 · 饮酒成诗 · 专属牌【笺】）
+							// =================================================================
+
+							// ── 标记壳：「酒诗」标记 ──
+							xlcj_jiushi: {
+								intro: {
+									name: '酒诗',
+									markcount: function (storage, player) {
+										return player ? player.countMark('xlcj_jiushi') : 0;
+									},
+									content: function (storage, player) {
+										var n = player ? player.countMark('xlcj_jiushi') : 0;
+										return '当前拥有「酒诗」：' + n + ' 个<br>手牌上限 +' + n + '；出【杀】可耗 1 无距无次、耗 2 兼强中；【笺】「赋诗」摸牌数 =' + Math.min(5, n) + '。';
+									},
+								},
+							},
+
+							// ── 曹植·烬攫：锁定技，受伤害/失体力/上限变化得「烬」并触发 2/4/7/9 档 ──
+							xlcj_cz_jinjue: {
+								audio: 'ext:星落成烬:3',
+								locked: true,
+								forced: true,
+								direct: true,
+								trigger: { player: ['damageEnd', 'loseHpEnd', 'loseMaxHpEnd', 'gainMaxHpEnd'] },
+								filter: function (event, player) {
+									return player.isIn() && (event.num || 0) > 0;
+								},
+								content: function () {
+									'step 0'
+									var tn = trigger.name;
+									var gainNum = (tn == 'loseMaxHp' || tn == 'gainMaxHp') ? 1 : (trigger.num || 0);
+									game.trySkillAudio('xlcj_cz_jinjue', player, true);
+									game.xlcjApplyJin(player, gainNum, 'cz');
+								},
+							},
+
+							// 2 烬衍生：回合开始时随机获得一张基本牌（动态挂载）
+							xlcj_cz_mile2_draw: {
+								sub: true,
+								charlotte: true,
+								forced: true,
+								trigger: { player: 'phaseBegin' },
+								filter: function (event, player) {
+									return player.isIn();
+								},
+								content: function () {
+									'step 0'
+									var c = game.xlcjGetRandomBasicCard();
+									if (c) player.gain(c, 'gain2');
+								},
+							},
+
+							// 4 烬衍生：使用基本牌后摸一张牌；使用【酒】后本回合下一张非【酒】牌无距离和次数限制（动态挂载）
+							xlcj_cz_mile4_buff: {
+								sub: true,
+								charlotte: true,
+								forced: true,
+								popup: false,
+								trigger: { player: 'useCardAfter' },
+								filter: function (event, player) {
+									if (!player.isIn() || !event.card) return false;
+									return get.type(event.card) == 'basic';
+								},
+								content: function () {
+									'step 0'
+									var cn = trigger.card.viewAs || trigger.card.name;
+									if (cn == 'jiu' && _status.currentPhase === player) {
+										player.addTempSkill('xlcj_cz_mile4_next', 'phaseAfter');
+										game.log(player, '触发【烬攫】（4「烬」），本回合下一张非【酒】牌无距离和次数限制');
+									}
+									player.draw(1);
+								},
+							},
+
+							// 4 烬乘兴临时 mod：下一张非【酒】牌无距离和次数限制，使用后自动移除
+							xlcj_cz_mile4_next: {
+								sub: true,
+								charlotte: true,
+								forced: true,
+								popup: false,
+								silent: true,
+								trigger: { player: 'useCard1' },
+								filter: function (event, player) {
+									if (!player.isIn() || !event.card) return false;
+									return (event.card.viewAs || event.card.name) != 'jiu';
+								},
+								content: function () {
+									'step 0'
+									trigger.addCount = false;
+									player.removeSkill('xlcj_cz_mile4_next');
+								},
+								mod: {
+									targetInRange: function (card) {
+										if (card && (card.viewAs || card.name) != 'jiu') return true;
+									},
+									cardUsable: function (card, player, num) {
+										if (card && (card.viewAs || card.name) != 'jiu') return Infinity;
+										if (typeof num != 'number') return num;
+										return num;
+									},
+								},
+							},
+
+							// ── 曹植·酒诗：轮初获酒 + 无限饮酒摸牌得标记 + 以诗催锋 + 濒死醉卧 + 出牌阶段自斟 ──
+							xlcj_cz_jiushi: {
+								audio: 'ext:星落成烬:3',
+								group: ['xlcj_cz_jiushi_round', 'xlcj_cz_jiushi_drink', 'xlcj_cz_jiushi_sha', 'xlcj_cz_jiushi_dying', 'xlcj_cz_jiushi_self'],
+								mod: {
+									cardUsable: function (card, player, num) {
+										var cn = card ? (card.viewAs || card.name) : '';
+										if (cn == 'jiu') return Infinity;
+										if (cn == 'sha' && player && player.countMark('xlcj_jiushi') > 0) return Infinity;
+										if (typeof num != 'number') return num;
+										return num;
+									},
+									targetInRange: function (card, player) {
+										var cn = card ? (card.viewAs || card.name) : '';
+										if (cn == 'sha' && player && player.countMark('xlcj_jiushi') > 0) return true;
+									},
+								},
+							},
+
+							// 酒诗·赐酒：每轮开始时获得一张【酒】（优先牌堆/弃牌堆，无则生成）
+							xlcj_cz_jiushi_round: {
+								audio: 'ext:星落成烬:1',
+								sub: true,
+								charlotte: true,
+								forced: true,
+								trigger: { global: 'roundStart' },
+								filter: function (event, player) {
+									return player.isIn();
+								},
+								content: function () {
+									'step 0'
+									var c = get.cardPile2('jiu') || get.discardPile('jiu') || game.createCard2('jiu', 'spade', 9);
+									game.xlcjMarkCzJiushi(player);
+									player.gain(c, 'gain2');
+								},
+							},
+
+							// 酒诗·成诗：场上有角色使用【酒】后，摸一张牌并获得 1 个「酒诗」标记
+							xlcj_cz_jiushi_drink: {
+								audio: 'xlcj_cz_jiushi_round',
+								sub: true,
+								charlotte: true,
+								forced: true,
+								direct: true,
+								trigger: { global: 'useCardAfter' },
+								filter: function (event, player) {
+									return player.isIn() && event.card && (event.card.viewAs || event.card.name) == 'jiu';
+								},
+								content: function () {
+									'step 0'
+									var pName = (trigger.getParent && trigger.getParent()) ? trigger.getParent().name : '';
+									if (trigger.player == player && pName != 'xlcj_cz_jiushi_self' && pName != 'xlcj_cz_jiushi_dying') {
+										player.logSkill('xlcj_cz_jiushi_drink');
+									} else {
+										game.log(player, '触发了', '#g【酒诗】');
+									}
+									if (!player.hasSkill('xlcj_jiushi')) player.addSkill('xlcj_jiushi');
+									player.addMark('xlcj_jiushi', 1, false);
+									game.xlcjMarkCzJiushi(player);
+									if (game.xlcjVfx) game.xlcjVfx.czDrink(player);
+									player.draw(1);
+								},
+							},
+
+							// 酒诗·催锋：使用【杀】时可移去 1 个「酒诗」无距无次，或移去 2 个「酒诗」兼不可被响应
+							xlcj_cz_jiushi_sha: {
+								audio: 'ext:星落成烬:1',
+								sub: true,
+								charlotte: true,
+								direct: true,
+								trigger: { player: 'useCard' },
+								filter: function (event, player) {
+									if (!player.isIn() || !event.card) return false;
+									return (event.card.viewAs || event.card.name) == 'sha' && player.countMark('xlcj_jiushi') >= 1;
+								},
+								content: function () {
+									'step 0'
+									var marks = player.countMark('xlcj_jiushi');
+									var outRange = false;
+									if (trigger.targets && trigger.targets.length && !player.hasSkill('xlcj_cz_mile4_next')) {
+										var ar = player.getAttackRange();
+										for (var i = 0; i < trigger.targets.length; i++) {
+											if (get.distance(player, trigger.targets[i]) > ar) {
+												outRange = true;
+												break;
+											}
+										}
+									}
+									var shaStat = (player.getStat && player.getStat('card') && player.getStat('card').sha) || 0;
+									var overCount = Boolean(trigger.addCount !== false && shaStat > 1 && !player.hasEquip('zhuge') && !player.hasSkill('xlcj_cz_mile4_next'));
+									var mustPay = outRange || overCount;
+									var opts = ['移去1个「酒诗」（无距无次）'];
+									if (marks >= 2) opts.push('移去2个「酒诗」（无距无次+不可响应）');
+									if (!mustPay) opts.push('cancel2');
+									player.chooseControl(opts)
+										.set('prompt', mustPay ? '酒诗·以诗催锋：此【杀】超出距离或次数上限，须至少移去 1 个「酒诗」' : '酒诗·以诗催锋：可移去 1~2 个「酒诗」强化此【杀】')
+										.set('ai', function () {
+											var cs = _status.event.controls;
+											if (cs.contains('移去2个「酒诗」（无距无次+不可响应）')) return '移去2个「酒诗」（无距无次+不可响应）';
+											return cs[0];
+										});
+									'step 1'
+									if (!result || !result.control || result.control == 'cancel2') {
+										event.finish();
+										return;
+									}
+									var pay = result.control.indexOf('2个') >= 0 ? 2 : 1;
+									player.logSkill('xlcj_cz_jiushi_sha');
+									player.removeMark('xlcj_jiushi', pay, false);
+									game.xlcjMarkCzJiushi(player);
+									if (trigger.addCount !== false && player.getStat && player.getStat('card') && player.getStat('card').sha > 0) {
+										player.getStat('card').sha -= 1;
+									}
+									trigger.addCount = false;
+									if (game.xlcjVfx && trigger.targets && trigger.targets.length) {
+										for (var k = 0; k < trigger.targets.length; k++) {
+											game.xlcjVfx.czSlash(player, trigger.targets[k], pay);
+										}
+									}
+									if (pay >= 2) {
+										if (trigger.directHit && trigger.targets) {
+											trigger.directHit.addArray(trigger.targets);
+										}
+										game.log(player, '移去 2 个「酒诗」，此【杀】无距离次数限制且不可被响应');
+									} else {
+										game.log(player, '移去 1 个「酒诗」，此【杀】无距离和次数限制');
+									}
+								},
+							},
+
+							// 酒诗·醉卧：每轮限一次，濒死时可视为使用一张【酒】
+							xlcj_cz_jiushi_dying: {
+								audio: 'ext:星落成烬:1',
+								sub: true,
+								charlotte: true,
+								roundUsable: 1,
+								forced: false,
+								trigger: { player: 'dying' },
+								prompt2: '视为使用一张【酒】（每轮限一次）',
+								filter: function (event, player) {
+									return player.isIn() && player.hp <= 0;
+								},
+								check: function () {
+									return true;
+								},
+								content: function () {
+									'step 0'
+									game.xlcjMarkCzJiushi(player);
+									if (game.xlcjVfx) game.xlcjVfx.milestone(player, '酒诗 · 醉卧续命', '濒死视为使用一张【酒】');
+									player.useCard({ name: 'jiu', isCard: true }, player, false);
+								},
+								ai: {
+									save: true,
+									result: {
+										player: 5,
+									},
+								},
+							},
+
+							// 酒诗·自斟（出牌阶段按钮）：每回合限一次，失 1 血 / 失 1 上限 / 耗 1 烬，视为使用一张【酒】
+							xlcj_cz_jiushi_self: {
+								audio: 'xlcj_cz_jiushi_dying',
+								sub: true,
+								enable: 'phaseUse',
+								usable: 1,
+								filter: function (event, player) {
+									if (!player.isIn()) return false;
+									return player.hp > 0 || player.maxHp > 1 || player.countMark('xlcj_jin') >= 1;
+								},
+								content: function () {
+									'step 0'
+									var opts = [];
+									if (player.maxHp > 1) opts.push('失去1点体力上限');
+									if (player.countMark('xlcj_jin') >= 1) opts.push('移去1个「烬」');
+									if (player.hp > 0) opts.push('失去1点体力');
+									opts.push('cancel2');
+									player.chooseControl(opts)
+										.set('prompt', '酒诗·自斟：选择代价，视为使用一张【酒】')
+										.set('ai', function () {
+											var p = _status.event.player;
+											var cs = _status.event.controls;
+											if (p.hp >= 2 && cs.contains('失去1点体力')) return '失去1点体力';
+											if (p.maxHp > 2 && cs.contains('失去1点体力上限')) return '失去1点体力上限';
+											if (cs.contains('移去1个「烬」')) return '移去1个「烬」';
+											return cs[0];
+										});
+									'step 1'
+									if (!result || !result.control || result.control == 'cancel2') {
+										if (player.getStat && player.getStat('skill') && player.getStat('skill').xlcj_cz_jiushi_self > 0) {
+											player.getStat('skill').xlcj_cz_jiushi_self -= 1;
+										}
+										event.finish();
+										return;
+									}
+									game.xlcjMarkCzJiushi(player);
+									if (result.control == '失去1点体力上限') {
+										player.loseMaxHp(1);
+									} else if (result.control == '移去1个「烬」') {
+										player.removeMark('xlcj_jin', 1, false);
+										if (game.xlcjUi) game.xlcjUi.syncPlayer(player);
+									} else {
+										player.loseHp(1);
+									}
+									'step 2'
+									if (player.isIn()) {
+										player.useCard({ name: 'jiu', isCard: true }, player, false);
+									}
+								},
+								ai: {
+									order: 9.2,
+									result: {
+										player: function (player) {
+											if (player.countCards('h', 'sha') > 0 || player.countCards('h', 'xlcj_jian') > 0) return 2;
+											return player.maxHp > 2 ? 1.5 : 0.5;
+										},
+									},
+								},
+							},
+
+							// ── 曹植·醉墨：开局注牌（5【笺】+10【酒】）+ 免疫【笺】/酒后下牌 + 手牌上限+X + 寻笺 ──
+							xlcj_cz_zuimo: {
+								audio: 'ext:星落成烬:3',
+								locked: true,
+								group: ['xlcj_cz_zuimo_init', 'xlcj_cz_zuimo_shield', 'xlcj_cz_zuimo_xunjian'],
+								mod: {
+									maxHandcard: function (player, num) {
+										return num + player.getDamagedHp() + player.countMark('xlcj_jiushi');
+									},
+									targetEnabled: function (card, player, target) {
+										if (!card || !target || player == target) return;
+										var cn = card.viewAs || card.name;
+										if (cn == 'xlcj_jian') return false;
+										if (cn != 'jiu' && player && player.hasSkill('xlcj_cz_no_target')) return false;
+									},
+								},
+							},
+
+							// 醉墨·注牌：游戏开始时将 5 张【笺】与 10 张【酒】洗入牌堆
+							xlcj_cz_zuimo_init: {
+								audio: 'ext:星落成烬:1',
+								sub: true,
+								charlotte: true,
+								forced: true,
+								trigger: { global: 'phaseBefore', player: 'enterGame' },
+								filter: function (event, player) {
+									return player.isIn() && (event.name != 'phase' || game.phaseNumber == 0) && !player.storage.xlcj_cz_pile_inited;
+								},
+								content: function () {
+									'step 0'
+									player.storage.xlcj_cz_pile_inited = true;
+									var jianDefs = [['heart', 7], ['diamond', 7], ['club', 7], ['spade', 7], ['heart', 1]];
+									var jiuDefs = [
+										['spade', 3], ['spade', 9], ['club', 3], ['club', 9], ['diamond', 9],
+										['spade', 3], ['club', 9], ['diamond', 9], ['heart', 9], ['spade', 9],
+									];
+									for (var i = 0; i < jianDefs.length; i++) {
+										var jc = game.createCard2('xlcj_jian', jianDefs[i][0], jianDefs[i][1]);
+										ui.cardPile.insertBefore(jc, ui.cardPile.childNodes[get.rand(0, ui.cardPile.childNodes.length)]);
+									}
+									for (var j = 0; j < jiuDefs.length; j++) {
+										var wc = game.createCard2('jiu', jiuDefs[j][0], jiuDefs[j][1]);
+										ui.cardPile.insertBefore(wc, ui.cardPile.childNodes[get.rand(0, ui.cardPile.childNodes.length)]);
+									}
+									game.broadcastAll(function () {
+										if (lib.inpile) {
+											lib.inpile.add('xlcj_jian');
+											lib.inpile.add('jiu');
+										}
+									});
+									if (game.updateRoundNumber) game.updateRoundNumber();
+									if (game.xlcjVfx) {
+										game.xlcjVfx.czIntro(player);
+										game.xlcjVfx.setAura(player, 'cz-base');
+									}
+									game.log(player, '发动【醉墨】，将 5 张', '#g【笺】', '与 10 张', '#g【酒】', '洗入了牌堆');
+								},
+							},
+
+							// 醉墨·墨护：其他角色使用【酒】后，给其附加临时标记使本回合下一张非【酒】牌无法指定曹植
+							xlcj_cz_zuimo_shield: {
+								audio: 'ext:星落成烬:1',
+								sub: true,
+								charlotte: true,
+								forced: true,
+								trigger: { global: 'useCardAfter' },
+								filter: function (event, player) {
+									if (!player.isIn() || !event.player || event.player == player || !event.player.isIn() || !event.card) return false;
+									return (event.card.viewAs || event.card.name) == 'jiu';
+								},
+								content: function () {
+									'step 0'
+									trigger.player.addTempSkill('xlcj_cz_no_target', 'phaseAfter');
+									if (game.xlcjVfx) game.xlcjVfx.czShield(player);
+								},
+							},
+
+							// 墨护·禁指（挂在其他角色身上的透明临时标记）
+							xlcj_cz_no_target: {
+								sub: true,
+								charlotte: true,
+								forced: true,
+								popup: false,
+								silent: true,
+								trigger: { player: 'useCardAfter' },
+								filter: function (event) {
+									return Boolean(event.card && (event.card.viewAs || event.card.name) != 'jiu');
+								},
+								content: function () {
+									'step 0'
+									player.removeSkill('xlcj_cz_no_target');
+								},
+							},
+
+							// 醉墨·寻笺（出牌阶段按钮）：限一次，耗 2「酒诗」或弃 2 牌检索【笺】（无则摸 2 张【酒】）
+							xlcj_cz_zuimo_xunjian: {
+								audio: 'ext:星落成烬:1',
+								sub: true,
+								enable: 'phaseUse',
+								usable: 1,
+								filter: function (event, player) {
+									if (!player.isIn()) return false;
+									return player.countMark('xlcj_jiushi') >= 2 || player.countCards('he') >= 2;
+								},
+								content: function () {
+									'step 0'
+									var opts = [];
+									if (player.countMark('xlcj_jiushi') >= 2) opts.push('移去2个「酒诗」');
+									if (player.countCards('he') >= 2) opts.push('弃置两张牌');
+									opts.push('cancel2');
+									player.chooseControl(opts)
+										.set('prompt', '醉墨·寻笺：选择代价，检索一张【笺】（全场无则获两张【酒】）')
+										.set('ai', function () {
+											var p = _status.event.player;
+											var cs = _status.event.controls;
+											if (p.countMark('xlcj_jiushi') >= 4 && cs.contains('移去2个「酒诗」')) return '移去2个「酒诗」';
+											if (p.countCards('he') >= 4 && cs.contains('弃置两张牌')) return '弃置两张牌';
+											return cs[0];
+										});
+									'step 1'
+									if (!result || !result.control || result.control == 'cancel2') {
+										if (player.getStat && player.getStat('skill') && player.getStat('skill').xlcj_cz_zuimo_xunjian > 0) {
+											player.getStat('skill').xlcj_cz_zuimo_xunjian -= 1;
+										}
+										event.finish();
+										return;
+									}
+									if (result.control == '弃置两张牌') {
+										event.czXjDiscard = true;
+										player.chooseToDiscard('he', 2, false, '醉墨·寻笺：选择弃置两张牌');
+									} else {
+										event.czXjDiscard = false;
+										player.removeMark('xlcj_jiushi', 2, false);
+									}
+									'step 2'
+									if (event.czXjDiscard && (!result || !result.bool)) {
+										if (player.getStat && player.getStat('skill') && player.getStat('skill').xlcj_cz_zuimo_xunjian > 0) {
+											player.getStat('skill').xlcj_cz_zuimo_xunjian -= 1;
+										}
+										event.finish();
+										return;
+									}
+									if (!player.isIn()) {
+										event.finish();
+										return;
+									}
+									var found = get.cardPile2('xlcj_jian') || get.discardPile('xlcj_jian');
+									if (!found) {
+										var others = game.filterPlayer(function (t) { return t != player && t.isIn(); });
+										for (var i = 0; i < others.length; i++) {
+											var hs = others[i].getCards('h', 'xlcj_jian');
+											if (hs && hs.length) {
+												found = hs[0];
+												break;
+											}
+										}
+									}
+									if (found) {
+										if (game.xlcjVfx) game.xlcjVfx.czPaperBurst(player, 6);
+										player.gain(found, 'gain2');
+									} else {
+										var wines = [];
+										for (var w = 0; w < 2; w++) {
+											var wc = get.cardPile2(function (c) { return c.name == 'jiu' && !wines.contains(c); })
+												|| get.discardPile(function (c) { return c.name == 'jiu' && !wines.contains(c); });
+											if (wc) wines.push(wc);
+										}
+										if (wines.length) {
+											if (game.xlcjVfx) game.xlcjVfx.czDrink(player);
+											player.gain(wines, 'gain2');
+										}
+									}
+								},
+								ai: {
+									order: 8.8,
+									result: {
+										player: 1.5,
+									},
+								},
+							},
+
+							// ── 曹植·作笺（9 烬解锁衍生技，不进初始 [3]）：挥毫落纸（限2次印强中【笺】并封手牌或封技能）+ 七步绝章双效 ──
+							xlcj_cz_zuojian: {
+								audio: 'ext:星落成烬:3',
+								enable: 'phaseUse',
+								usable: 2,
+								group: ['xlcj_cz_zuojian_hit'],
+								filter: function (event, player) {
+									if (!player.isIn()) return false;
+									return player.countMark('xlcj_jin') >= 1 || player.countMark('xlcj_jiushi') >= 2;
+								},
+								content: function () {
+									'step 0'
+									var opts = [];
+									if (player.countMark('xlcj_jin') >= 1) opts.push('移去1个「烬」');
+									if (player.countMark('xlcj_jiushi') >= 2) opts.push('移去2个「酒诗」');
+									opts.push('cancel2');
+									player.chooseControl(opts)
+										.set('prompt', '作笺·挥毫落纸：选择代价，视为使用无距且不可响应的【笺】')
+										.set('ai', function () {
+											var p = _status.event.player;
+											var cs = _status.event.controls;
+											if (p.countMark('xlcj_jiushi') >= 4 && cs.contains('移去2个「酒诗」')) return '移去2个「酒诗」';
+											return cs[0];
+										});
+									'step 1'
+									if (!result || !result.control || result.control == 'cancel2') {
+										if (player.getStat && player.getStat('skill') && player.getStat('skill').xlcj_cz_zuojian > 0) {
+											player.getStat('skill').xlcj_cz_zuojian -= 1;
+										}
+										event.finish();
+										return;
+									}
+									event.czZjCost = (result.control == '移去2个「酒诗」') ? 'jiushi' : 'jin';
+									player.chooseControl(['封手牌（本回合不能使用/打出手牌）', '封技能（本回合所有技能失效）', 'cancel2'])
+										.set('prompt', '作笺·挥毫落纸：选择为【笺】其他目标附加的效果')
+										.set('ai', function () {
+											return '封手牌（本回合不能使用/打出手牌）';
+										});
+									'step 2'
+									if (!result || !result.control || result.control == 'cancel2') {
+										if (player.getStat && player.getStat('skill') && player.getStat('skill').xlcj_cz_zuojian > 0) {
+											player.getStat('skill').xlcj_cz_zuojian -= 1;
+										}
+										event.finish();
+										return;
+									}
+									event.czZjDebuff = (result.control.indexOf('封手牌') === 0) ? 'hand' : 'skill';
+									var vcard = {
+										name: 'xlcj_jian',
+										isCard: true,
+										storage: {
+											xlcj_cz_huihao: true,
+											xlcj_cz_huihao_cost: event.czZjCost,
+											xlcj_cz_huihao_debuff: event.czZjDebuff,
+										},
+									};
+									player.chooseUseTarget(vcard, false, 'nodistance')
+										.set('addCount', false)
+										.set('oncard', function (card, pl) {
+											game.xlcjPayCzZuojian(pl, card);
+										});
+									'step 3'
+									if (!result || !result.bool) {
+										if (player.getStat && player.getStat('skill') && player.getStat('skill').xlcj_cz_zuojian > 0) {
+											player.getStat('skill').xlcj_cz_zuojian -= 1;
+										}
+									}
+								},
+								ai: {
+									order: 9.6,
+									result: {
+										player: 2,
+									},
+								},
+							},
+
+							// 作笺·强袭：挥毫落纸视为使用的【笺】不可被响应
+							xlcj_cz_zuojian_hit: {
+								sub: true,
+								charlotte: true,
+								forced: true,
+								popup: false,
+								trigger: { player: 'useCard' },
+								filter: function (event, player) {
+									if (!player.isIn() || !event.card) return false;
+									return Boolean(event.card.storage && event.card.storage.xlcj_cz_huihao);
+								},
+								content: function () {
+									'step 0'
+									if (trigger.directHit) {
+										trigger.directHit.addArray(game.players);
+									}
+									game.log(player, '触发【作笺】，此【笺】不可被响应');
+								},
+							},
+
+							// 作笺·封手：本回合不能使用或打出手牌
+							xlcj_cz_ban_hand: {
+								sub: true,
+								charlotte: true,
+								mark: true,
+								intro: {
+									content: '本回合不能使用或打出手牌',
+								},
+								mod: {
+									cardEnabled2: function (card) {
+										if (get.position(card) == 'h') return false;
+									},
+									cardRespondable: function (card) {
+										if (get.position(card) == 'h') return false;
+									},
+								},
+							},
 						},
 					};
 				});
+
+				// ---- 注册专属普通锦囊牌【笺】（xlcj_jian，幂等）----
+				if (lib.translate) {
+					if (lib.translate.xlcj_jian === undefined) lib.translate.xlcj_jian = '笺';
+					if (lib.translate.xlcj_jian_bg === undefined) lib.translate.xlcj_jian_bg = '笺';
+					if (lib.translate.xlcj_jian_info === undefined) {
+						lib.translate.xlcj_jian_info = '专属普通锦囊牌。出牌阶段，对一名角色使用，选择一项：1. 赋诗：令其摸 X 张牌并回复 1 点体力（X 为使用者的「酒诗」标记数，至多为 5），或令其摸两张牌；2. 讨逆：弃置其区域内至多两张牌并对其造成 1 点火焰伤害（若使用者本回合发动过【酒诗】，此伤害额外 +Y，Y 为本回合已使用【酒】数且至多为 2）。';
+					}
+				}
+				if (lib.card && lib.card.xlcj_jian === undefined) {
+					lib.card.xlcj_jian = {
+						audio: false,
+						fullskin: true,
+						image: 'ext:星落成烬/xlcj_jian.png',
+						type: 'trick',
+						enable: true,
+						selectTarget: 1,
+						filterTarget: function (card, player, target) {
+							return Boolean(target && target.isIn());
+						},
+						content: function () {
+							'step 0'
+							event.czHasZuojian = Boolean(player && player.hasSkill('xlcj_cz_zuojian'));
+							event.czJiuCount = game.xlcjGetCzJiuUsed(player);
+							event.czHuihaoDebuff = (card && card.storage && card.storage.xlcj_cz_huihao_debuff) || null;
+							var opts = [];
+							if (event.czHasZuojian) opts.push('七步绝章：赋诗 + 讨逆（双效）');
+							opts.push('赋诗（摸牌/回血）');
+							opts.push('讨逆（弃牌+火伤）');
+							player.chooseControl(opts)
+								.set('prompt', '【笺】：选择执行效果')
+								.set('czMainTarget', target)
+								.set('ai', function () {
+									var p = _status.event.player;
+									var t = _status.event.czMainTarget;
+									var cs = _status.event.controls;
+									if (cs.contains('七步绝章：赋诗 + 讨逆（双效）')) return '七步绝章：赋诗 + 讨逆（双效）';
+									if (t == p || get.attitude(p, t) > 0) return '赋诗（摸牌/回血）';
+									return '讨逆（弃牌+火伤）';
+								});
+							'step 1'
+							var ctrl = (result && result.control) || '讨逆（弃牌+火伤）';
+							event.czDoFushi = false;
+							event.czDoTaoni = false;
+							event.czFushiTarget = null;
+							event.czTaoniTarget = null;
+							event.czPickSecond = null;
+							if (ctrl.indexOf('七步绝章') === 0) {
+								event.czDoFushi = true;
+								event.czDoTaoni = true;
+								if (!event.czHuihaoDebuff && lib.config && lib.config.background_speak) {
+									game.playAudio('..', 'extension', '星落成烬', 'xlcj_cz_zuojian2');
+								}
+								if (target == player || get.attitude(player, target) > 0) {
+									event.czFushiTarget = target;
+									event.czPickSecond = 'taoni';
+									player.chooseTarget('作笺·七步绝章：选择「讨逆」的目标（弃牌+火伤）', false, function (c, pl, t) {
+										return t && t.isIn();
+									}).set('ai', function (t) {
+										return -get.attitude(_status.event.player, t);
+									});
+								} else {
+									event.czTaoniTarget = target;
+									event.czPickSecond = 'fushi';
+									player.chooseTarget('作笺·七步绝章：选择「赋诗」的目标（摸牌/回血）', false, function (c, pl, t) {
+										return t && t.isIn();
+									}).set('ai', function (t) {
+										var p = _status.event.player;
+										if (t == p) return 10;
+										return get.attitude(p, t);
+									});
+								}
+							} else if (ctrl.indexOf('赋诗') === 0) {
+								event.czDoFushi = true;
+								event.czFushiTarget = target;
+							} else {
+								event.czDoTaoni = true;
+								event.czTaoniTarget = target;
+							}
+							'step 2'
+							if (event.czPickSecond) {
+								if (result && result.bool && result.targets && result.targets.length) {
+									if (event.czPickSecond == 'taoni') event.czTaoniTarget = result.targets[0];
+									else event.czFushiTarget = result.targets[0];
+								} else {
+									if (event.czPickSecond == 'taoni') event.czDoTaoni = false;
+									else event.czDoFushi = false;
+								}
+							}
+							if (!event.czDoFushi || !event.czFushiTarget || !event.czFushiTarget.isIn()) {
+								event.goto(4);
+								return;
+							}
+							var x = Math.min(5, player.countMark('xlcj_jiushi'));
+							var zjBonus = event.czHasZuojian ? Math.min(2, event.czJiuCount) : 0;
+							event.czDrawA = x + zjBonus;
+							event.czDrawB = 2 + zjBonus;
+							var optA = (event.czDrawA > 0 ? ('摸' + event.czDrawA + '张牌并回复1点体力') : '回复1点体力');
+							var optB = '摸' + event.czDrawB + '张牌';
+							event.czOptA = optA;
+							player.chooseControl([optA, optB])
+								.set('prompt', '【笺·赋诗】：为 ' + get.translation(event.czFushiTarget) + ' 选择一项')
+								.set('czFsTarget', event.czFushiTarget)
+								.set('czDa', event.czDrawA)
+								.set('czDb', event.czDrawB)
+								.set('ai', function () {
+									var ft = _status.event.czFsTarget;
+									var cs = _status.event.controls;
+									if (ft && ft.isDamaged() && (_status.event.czDa >= 1 || ft.hp <= 2)) return cs[0];
+									if (_status.event.czDa >= _status.event.czDb) return cs[0];
+									return cs[1];
+								});
+							'step 3'
+							if (event.czFushiTarget && event.czFushiTarget.isIn()) {
+								var ft = event.czFushiTarget;
+								if (game.xlcjVfx) game.xlcjVfx.czFushi(ft);
+								if (result && result.control == event.czOptA) {
+									if (event.czDrawA > 0) ft.draw(event.czDrawA);
+									if (ft.isDamaged()) ft.recover(1);
+								} else {
+									if (event.czDrawB > 0) ft.draw(event.czDrawB);
+								}
+							}
+							'step 4'
+							if (!event.czDoTaoni || !event.czTaoniTarget || !event.czTaoniTarget.isIn()) {
+								event.goto(6);
+								return;
+							}
+							var tt = event.czTaoniTarget;
+							if (tt.countCards('hej') > 0) {
+								player.discardPlayerCard(tt, 'hej', [1, Math.min(2, tt.countCards('hej'))], false, '【笺·讨逆】：弃置其区域内至多两张牌');
+							}
+							'step 5'
+							if (event.czDoTaoni && event.czTaoniTarget && event.czTaoniTarget.isIn()) {
+								var tt2 = event.czTaoniTarget;
+								var dmg = 1;
+								var curPh = _status && _status.currentPhase;
+								var usedJs = Boolean(curPh && player.storage && player.storage.xlcj_cz_js_phase === curPh);
+								if (usedJs) dmg += Math.min(2, event.czJiuCount);
+								if (event.czHasZuojian) dmg += Math.min(2, event.czJiuCount);
+								player.line(tt2, 'fire');
+								if (game.xlcjVfx) game.xlcjVfx.czTaoni(player, tt2, dmg);
+								tt2.damage(dmg, 'fire', player);
+							}
+							'step 6'
+							if (event.czHuihaoDebuff) {
+								var dt = event.czDoTaoni ? event.czTaoniTarget : target;
+								if (dt && dt.isIn() && dt != player) {
+									if (event.czHuihaoDebuff == 'hand') {
+										dt.addTempSkill('xlcj_cz_ban_hand', 'phaseAfter');
+										if (game.xlcjVfx) game.xlcjVfx.czSeal(dt, '封手');
+										game.log(player, '发动【作笺·挥毫落纸】，令', dt, '本回合不能使用或打出手牌');
+									} else {
+										var skills = dt.getSkills(null, false, false).filter(function (sk) {
+											var info = get.info(sk);
+											return info && !info.charlotte && !info.forever;
+										});
+										if (skills.length && dt.tempBanSkill) {
+											dt.tempBanSkill(skills, 'phaseAfter');
+										}
+										if (game.xlcjVfx) game.xlcjVfx.czSeal(dt, '缄口');
+										game.log(player, '发动【作笺·挥毫落纸】，令', dt, '本回合所有技能失效');
+									}
+								}
+							}
+						},
+						ai: {
+							basic: {
+								order: 7.5,
+								useful: 5,
+								value: 8,
+							},
+							result: {
+								target: function (player, target) {
+									if (target == player || get.attitude(player, target) > 0) return 2;
+									return -2.5;
+								},
+							},
+							tag: {
+								damage: 1,
+								fireDamage: 1,
+								discard: 1,
+								draw: 2,
+							},
+						},
+					};
+				}
 
 				// ---- 幂等展平进 lib.*（扩展加载晚于核心注册循环，必须手动展平）----
 				var importedPack = lib.imported && lib.imported.character && lib.imported.character.xingluochengjin;

@@ -1,4 +1,5 @@
-﻿xlcj-diag.log
+xlcj-diag.log
 *.tmp
+*.bak
 .DS_Store
 Thumbs.db
