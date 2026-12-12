@@ -8,7 +8,7 @@
 	var BZ_DIAG = false;
 	var XLCJ_VFX = true; // 特效与专属 UI 总开关（置 false 可一键关闭）
 	var BZ_LOG = (typeof process !== 'undefined' && process.env && process.env.NONAME_DIAG_LOG) || 'xlcj-diag.log';
-	var BUILD = 'xlcj-v1.9.1';
+	var BUILD = 'xlcj-v1.9.2';
 
 	function bzMsg(s) {
 		try {
@@ -116,7 +116,7 @@
 					'@keyframes xlcjCzGlyphRise{0%{opacity:0;transform:translate(-50%,-20%) scale(.68) rotate(-8deg);}22%{opacity:.98;transform:translate(-50%,-55%) scale(1.08) rotate(2deg);}75%{opacity:.82;transform:translate(-50%,-95%) scale(1) rotate(5deg);}100%{opacity:0;transform:translate(-50%,-135%) scale(.88) rotate(8deg);}}',
 					'.xlcj-cz-slash-el{position:absolute !important;pointer-events:none !important;z-index:99996 !important;object-fit:contain !important;transform-origin:center center !important;animation:xlcjCzSlashAnim 640ms cubic-bezier(.14,.86,.26,1) forwards !important;}',
 					'@keyframes xlcjCzSlashAnim{0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--ang,0deg)) scale(.45,.25);}22%{opacity:1;transform:translate(-50%,-50%) rotate(var(--ang,0deg)) scale(1.08,1.02);}70%{opacity:.92;transform:translate(-50%,-50%) rotate(var(--ang,0deg)) scale(1.15,1.06);}100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--ang,0deg)) scale(1.26,1.12);}}',
-					'.xlcj-cz-fire-el{position:absolute !important;pointer-events:none !important;z-index:99996 !important;object-fit:contain !important;mix-blend-mode:screen !important;transform-origin:center center !important;animation:xlcjCzFireBurst var(--fdur,980ms) cubic-bezier(.16,.84,.3,1) forwards !important;}',
+					'.xlcj-cz-fire-el{position:absolute !important;pointer-events:none !important;z-index:99996 !important;object-fit:contain !important;mix-blend-mode:screen !important;-webkit-mask-image:radial-gradient(circle,#000 36%,rgba(0,0,0,.72) 56%,transparent 72%);mask-image:radial-gradient(circle,#000 36%,rgba(0,0,0,.72) 56%,transparent 72%);transform-origin:center center !important;animation:xlcjCzFireBurst var(--fdur,980ms) cubic-bezier(.16,.84,.3,1) forwards !important;}',
 					'@keyframes xlcjCzFireBurst{0%{opacity:0;transform:translate(-50%,-50%) scale(.28) rotate(-35deg);}24%{opacity:1;transform:translate(-50%,-50%) scale(1.06) rotate(22deg);}72%{opacity:.9;transform:translate(-50%,-50%) scale(1.2) rotate(72deg);}100%{opacity:0;transform:translate(-50%,-50%) scale(1.42) rotate(118deg);}}',
 					'.xlcj-cz-seal-wrap{position:absolute !important;pointer-events:none !important;z-index:99996 !important;width:136px !important;height:52px !important;transform:translate(-50%,-50%) rotate(-10deg) !important;display:flex !important;align-items:center !important;justify-content:center !important;background:linear-gradient(90deg,transparent,rgba(244,236,216,.92) 16%,rgba(244,236,216,.94) 84%,transparent) !important;border-top:1px solid rgba(36,64,96,.7) !important;border-bottom:1px solid rgba(36,64,96,.7) !important;box-shadow:0 4px 18px rgba(0,0,0,.6) !important;animation:xlcjCzSealAnim 1180ms cubic-bezier(.18,.88,.28,1) forwards !important;}',
 					'@keyframes xlcjCzSealAnim{0%{opacity:0;transform:translate(-50%,-50%) rotate(-10deg) scaleX(.2);}18%{opacity:1;transform:translate(-50%,-50%) rotate(-10deg) scaleX(1.04);}26%{transform:translate(-50%,-50%) rotate(-10deg) scaleX(1);}82%{opacity:1;transform:translate(-50%,-50%) rotate(-10deg) scaleX(1);}100%{opacity:0;transform:translate(-50%,-56%) rotate(-10deg) scale(.92);}}',
@@ -5286,7 +5286,8 @@
 										}
 									}
 									var shaStat = (player.getStat && player.getStat('card') && player.getStat('card').sha) || 0;
-									var overCount = Boolean(trigger.addCount !== false && shaStat > 1 && !player.hasEquip('zhuge') && !player.hasSkill('xlcj_cz_mile4_next'));
+									var hasZhuge = Boolean(player.countCards && player.countCards('e', 'zhuge') > 0);
+									var overCount = Boolean(trigger.addCount !== false && shaStat > 1 && !hasZhuge && !player.hasSkill('xlcj_cz_mile4_next'));
 									var mustPay = outRange || overCount;
 									var opts = ['移去1个「酒诗」（无距无次）'];
 									if (marks >= 2) opts.push('移去2个「酒诗」（无距无次+不可响应）');

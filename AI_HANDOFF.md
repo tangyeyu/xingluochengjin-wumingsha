@@ -14,8 +14,8 @@
   - `xlcj_weiyan.jpg`（76,285 bytes）—— 复制自 `image/character/pot_weiyan.jpg`
 - **本体注册位置**：`resources\app\game\config.js` 第 `195` 行 `extensions` 数组中已加入 `'星落成烬'`。
 - **当前进度**：
-  - 已完成 **烬·姜维**（`xlcj_jiangwei`）、**烬·魏延**（`xlcj_weiyan`）、**烬·诸葛亮**（`xlcj_zhugeliang`）、**烬·刘备**（`xlcj_liubei`）、**烬·曹髦**（`xlcj_caomao`）、**烬·曹植**（`xlcj_caozhi`）、全包专属特效引擎 `game.xlcjVfx` 与仿曹髦竖向「烬火轨 + 顶置穿透牌匾」专属 UI `game.xlcjUi`（`xlcj-v1.9.1`，顶部 `XLCJ_VFX = true` 可一键开关）。
-  - 最近改动（`xlcj-v1.9.1`：接入烬·曹植全套 16 条 GPT-SoVITS v2ProPlus 专属 AI 配音——【烬攫】3 句、`xlcj_cz_jiushi` 3 句含子技能精准对位（赐酒/成诗=04、以诗催锋=05、醉卧/自斟=06，并防自斟/墨护重音）、`xlcj_cz_zuimo` 3 句含子技能精准对位（注牌进场=07、寻笺=08、墨护=09）、【作笺】3 句（挥毫落纸轮播 10/11/12 + 手牌【笺】七步绝章触发 11）、双阵亡 `die_xlcj_caozhi1/2.mp3` 与双胜利 `win_xlcj_caozhi1/2.mp3`）**尚未在真实琉璃版客户端开局实测**。
+  - 已完成 **烬·姜维**（`xlcj_jiangwei`）、**烬·魏延**（`xlcj_weiyan`）、**烬·诸葛亮**（`xlcj_zhugeliang`）、**烬·刘备**（`xlcj_liubei`）、**烬·曹髦**（`xlcj_caomao`）、**烬·曹植**（`xlcj_caozhi`）、全包专属特效引擎 `game.xlcjVfx` 与仿曹髦竖向「烬火轨 + 顶置穿透牌匾」专属 UI `game.xlcjUi`（`xlcj-v1.9.2`，顶部 `XLCJ_VFX = true` 可一键开关）。
+  - 最近改动（`xlcj-v1.9.2`：修复 `xlcj_cz_jiushi_sha` 误调不存在的 `player.hasEquip('zhuge')` 报错，改为 `player.countCards('e', 'zhuge') > 0`；给 `.xlcj-cz-fire-el` 补上径向 `mask-image` 柔边，彻底消除旋转火环的黑方块四角边缘）**尚未在真实琉璃版客户端开局实测**。
 
 ---
 
